@@ -445,7 +445,7 @@ function khDoMove(room, seat, cardId, call, pass) {
   if (pass) nxt();
   else {
     const res = khApply(R, room.n, seat, cardId, call);
-    room.last = { type: 'move', seat: seat, card: res.card, suit: res.suit, penalty: res.penalty, n: ++room.evN };
+    room.last = { type: 'move', seat: seat, card: res.card, suit: res.suit, penalty: res.penalty, one: R.hands[seat].length === 1, n: ++room.evN };
     if (R.over) khEnd(room);
   }
   broadcast(room);
