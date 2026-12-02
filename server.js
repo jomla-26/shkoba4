@@ -1,0 +1,496 @@
+'use strict';
+// سيرفر الشكبة الليبية أونلاين - بدون أي مكتبات خارجية
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const PORT = process.env.PORT || 3000;
+const rooms = new Map();
+
+// ====================== منطق اللعبة ======================
+function buildDeck() {
+  const deck = [];
+  for (const s of ['d', 'h', 's', 'c']) {
+    for (let v = 1; v <= 10; v++) deck.push({ id: s + v, v: v, s: s });
+  }
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  return deck;
+}
+
+function getOptions(card, table) {
+  const same = table.filter(t => t.v === card.v);
+  if (same.length) return same.map(t => [t.id]);
+  const res = [];
+  const n = table.length;
+  for (let m = 1; m < (1 << n); m++) {
+    let sum = 0;
+    const ids = [];
+    for (let i = 0; i < n; i++) {
+      if (m & (1 << i)) { sum += table[i].v; ids.push(table[i].id); }
+    }
+    if (sum === card.v) res.push(ids);
+  }
+  return res;
+}
+
+function newRound(n, dealer) {
+  const R = {
+    deck: buildDeck(),
+    table: [],
+    hands: Array.from({ length: n }, () => []),
+    captured: [[], []],
+    shkoba: [0, 0],
+    lastTeam: null,
+    dealer: dealer,
+    turn: (dealer + 1) % n,
+    playsInDeal: 0,
+    over: false
+  };
+  for (let i = 0; i < 4; i++) R.table.push(R.deck.pop());
+  dealHands(R, n);
+  return R;
+}
+
+function dealHands(R, n) {
+  for (let i = 0; i < 3; i++) for (let s = 0; s < n; s++) R.hands[s].push(R.deck.pop());
+  R.playsInDeal = 0;
+}
+
+// تنفيذ حركة. الشكبة ما تنحسبش على أول ورقة في التوزيع ولا على آخر ورقة في الجولة
+function applyMove(R, n, seat, cardId, option) {
+  const hand = R.hands[seat];
+  const idx = hand.findIndex(c => c.id === cardId);
+  const card = hand.splice(idx, 1)[0];
+  const team = seat % 2;
+  const res = { seat: seat, card: card, captured: [], shkoba: false };
+  const wasFirstInDeal = R.playsInDeal === 0;
+  R.playsInDeal++;
+  if (option && option.length) {
+    const taken = R.table.filter(t => option.includes(t.id));
+    R.table = R.table.filter(t => !option.includes(t.id));
+    R.captured[team].push(card, ...taken);
+    res.captured = taken;
+    R.lastTeam = team;
+    const isLast = R.deck.length === 0 && R.hands.every(h => h.length === 0);
+    if (R.table.length === 0 && !wasFirstInDeal && !isLast) { R.shkoba[team]++; res.shkoba = true; }
+  } else {
+    R.table.push(card);
+  }
+  R.turn = (seat + 1) % n;
+  if (R.hands.every(h => h.length === 0)) {
+    if (R.deck.length > 0) { dealHands(R, n); res.dealt = true; }
+    else {
+      if (R.table.length && R.lastTeam !== null) { R.captured[R.lastTeam].push(...R.table); R.table = []; }
+      R.over = true;
+      res.ended = true;
+    }
+  }
+  return res;
+}
+
+function cnt(list, f) { return list.filter(f).length; }
+
+function scoreRound(R) {
+  const cap = R.captured;
+  const out = { rows: [], pts: [0, 0] };
+  function cmp(key, a, b) {
+    let w = -1;
+    if (a > b) w = 0; else if (b > a) w = 1;
+    if (w >= 0) out.pts[w]++;
+    out.rows.push({ key: key, a: a, b: b, w: w });
+  }
+  cmp('cards', cap[0].length, cap[1].length);
+  cmp('dinari', cnt(cap[0], c => c.s === 'd'), cnt(cap[1], c => c.s === 'd'));
+  cmp('haya', cap[0].some(c => c.s === 'd' && c.v === 7) ? 1 : 0, cap[1].some(c => c.s === 'd' && c.v === 7) ? 1 : 0);
+  let a = cnt(cap[0], c => c.v === 7), b = cnt(cap[1], c => c.v === 7), k = 'sevens';
+  if (a === b) { a = cnt(cap[0], c => c.v === 6); b = cnt(cap[1], c => c.v === 6); k = 'sixes'; }
+  cmp(k, a, b);
+  out.rows.push({ key: 'shkoba', a: R.shkoba[0], b: R.shkoba[1], w: -2 });
+  out.pts[0] += R.shkoba[0];
+  out.pts[1] += R.shkoba[1];
+  return out;
+}
+
+function aiChoose(R, seat) {
+  const hand = R.hands[seat], table = R.table;
+  const isLastPlay = R.deck.length === 0 && R.hands.reduce((s, h) => s + h.length, 0) === 1;
+  const canShk = R.playsInDeal >= 1 && !isLastPlay;
+  let best = null, bestScore = -1e9;
+  for (const card of hand) {
+    const opts = getOptions(card, table);
+    if (opts.length) {
+      for (const opt of opts) {
+        const taken = table.filter(t => opt.includes(t.id)).concat([card]);
+        let sc = taken.length * 2;
+        for (const c of taken) {
+          if (c.s === 'd') sc += 2;
+          if (c.v === 7) sc += 4;
+          if (c.v === 6) sc += 1;
+          if (c.v === 7 && c.s === 'd') sc += 14;
+        }
+        const left = table.length - opt.length;
+        if (left === 0 && canShk) sc += 25;
+        else if (left > 0) {
+          const sum = table.filter(t => !opt.includes(t.id)).reduce((s, t) => s + t.v, 0);
+          if (sum <= 10) sc -= 4;
+        }
+        sc += Math.random();
+        if (sc > bestScore) { bestScore = sc; best = { cardId: card.id, option: opt }; }
+      }
+    } else {
+      let w = 0;
+      if (card.s === 'd') w += 2;
+      if (card.v === 7) w += 5;
+      if (card.v === 6) w += 1;
+      if (card.v === 7 && card.s === 'd') w += 20;
+      let sc = -w * 2;
+      const sum = table.reduce((s, t) => s + t.v, 0) + card.v;
+      if (sum <= 10) sc -= 20;
+      sc -= Math.random();
+      if (sc > bestScore) { bestScore = sc; best = { cardId: card.id, option: null }; }
+    }
+  }
+  return best;
+}
+
+// ====================== الغرف ======================
+const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+function makeCode() {
+  for (;;) {
+    let c = '';
+    for (let i = 0; i < 4; i++) c += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+    if (!rooms.has(c)) return c;
+  }
+}
+function newPid() { return crypto.randomBytes(12).toString('hex'); }
+function cleanName(s, fallback) {
+  s = String(s || '').replace(/[<>&"'`]/g, '').trim().slice(0, 14);
+  return s || fallback;
+}
+
+function createRoom(name, n) {
+  n = n === 4 ? 4 : 2;
+  const code = makeCode();
+  const pid = newPid();
+  const room = {
+    code: code, n: n, players: Array(n).fill(null), hostPid: pid, phase: 'lobby',
+    G: null, R: null, clients: new Map(), ready: new Set(), last: null, summary: null,
+    winner: null, botTimer: null, touched: Date.now()
+  };
+  room.players[0] = { pid: pid, name: cleanName(name, 'لاعب 1'), bot: false, connected: false, voice: false };
+  rooms.set(code, room);
+  return { room: room, pid: pid, seat: 0 };
+}
+
+function findSeat(room, pid) { return room.players.findIndex(p => p && p.pid === pid); }
+
+function view(room, pid) {
+  const seat = findSeat(room, pid);
+  const R = room.R, G = room.G;
+  return {
+    code: room.code, n: room.n, phase: room.phase, you: seat, isHost: room.hostPid === pid,
+    players: room.players.map((p, i) => p ? {
+      seat: i, name: p.name, bot: p.bot, connected: p.bot || p.connected, voice: !!p.voice,
+      hand: R ? R.hands[i].length : 0
+    } : null),
+    target: G ? G.target : (room.n === 4 ? 61 : 31),
+    total: G ? G.total : [0, 0],
+    roundNo: G ? G.roundNo : 0,
+    dealer: R ? R.dealer : -1,
+    turn: R ? R.turn : -1,
+    table: R ? R.table : [],
+    myHand: (R && seat >= 0) ? R.hands[seat] : [],
+    deck: R ? R.deck.length : 0,
+    cap: R ? [R.captured[0].length, R.captured[1].length] : [0, 0],
+    shk: R ? R.shkoba : [0, 0],
+    playsInDeal: R ? R.playsInDeal : 0,
+    last: room.last,
+    summary: room.summary,
+    ready: Array.from(room.ready),
+    winner: room.winner
+  };
+}
+
+function send(res, event, data) {
+  try { res.write('event: ' + event + '\ndata: ' + JSON.stringify(data) + '\n\n'); } catch (e) { /* تجاهل */ }
+}
+function broadcast(room) {
+  room.touched = Date.now();
+  for (const [pid, res] of room.clients) send(res, 'state', view(room, pid));
+}
+
+function pickDealer(G, n) {
+  if (G.roundNo === 1) return 0;
+  if (G.roundNo === 2) return 1 % n;
+  const a = G.total[0], b = G.total[1];
+  if (a === b) return (G.lastDealer + 1) % n;
+  const team = a < b ? 0 : 1;
+  if (n === 2) return team;
+  const c1 = team, c2 = team + 2;
+  return G.dealtAt[c1] <= G.dealtAt[c2] ? c1 : c2;
+}
+
+function startGame(room) {
+  const n = room.n;
+  room.G = { total: [0, 0], target: n === 4 ? 61 : 31, roundNo: 0, lastDealer: 0, dealtAt: Array(n).fill(0) };
+  room.winner = null;
+  startRound(room);
+}
+
+function startRound(room) {
+  const G = room.G;
+  G.roundNo++;
+  const dealer = pickDealer(G, room.n);
+  G.lastDealer = dealer;
+  G.dealtAt[dealer] = G.roundNo;
+  room.R = newRound(room.n, dealer);
+  room.phase = 'playing';
+  room.summary = null;
+  room.ready = new Set();
+  room.last = { type: 'newround', seat: dealer };
+  broadcast(room);
+  scheduleBot(room);
+}
+
+function scheduleBot(room) {
+  if (room.botTimer) { clearTimeout(room.botTimer); room.botTimer = null; }
+  if (room.phase !== 'playing') return;
+  const p = room.players[room.R.turn];
+  if (!p || !p.bot) return;
+  room.botTimer = setTimeout(() => {
+    room.botTimer = null;
+    if (room.phase !== 'playing') return;
+    const seat = room.R.turn;
+    const q = room.players[seat];
+    if (!q || !q.bot) return;
+    const m = aiChoose(room.R, seat);
+    doMove(room, seat, m.cardId, m.option);
+  }, process.env.FAST ? 2 : 1100 + Math.random() * 600);
+}
+
+function doMove(room, seat, cardId, option) {
+  const R = room.R;
+  const res = applyMove(R, room.n, seat, cardId, option);
+  room.last = { type: 'move', seat: seat, card: res.card, captured: res.captured, shkoba: res.shkoba };
+  if (R.over) endRound(room);
+  broadcast(room);
+  scheduleBot(room);
+}
+
+function endRound(room) {
+  const G = room.G;
+  const sc = scoreRound(room.R);
+  G.total[0] += sc.pts[0];
+  G.total[1] += sc.pts[1];
+  const a = G.total[0] >= G.target, b = G.total[1] >= G.target;
+  sc.roundNo = G.roundNo;
+  sc.totalAfter = G.total.slice();
+  if (a && b) {
+    G.target += 10;
+    sc.extended = G.target;
+    room.phase = 'roundEnd';
+  } else if (a || b) {
+    room.winner = a ? 0 : 1;
+    room.phase = 'over';
+  } else {
+    room.phase = 'roundEnd';
+  }
+  room.summary = sc;
+  room.ready = new Set();
+}
+
+function validateMove(room, seat, cardId, option) {
+  if (room.phase !== 'playing') return 'اللعبة مش شغالة';
+  const R = room.R;
+  if (R.turn !== seat) return 'مش دورك';
+  const card = R.hands[seat].find(c => c.id === cardId);
+  if (!card) return 'الورقة هادي مش عندك';
+  const opts = getOptions(card, R.table);
+  if (opts.length === 0) {
+    if (option && option.length) return 'ما تقدرش تاكل بالورقة هادي';
+    return null;
+  }
+  if (!Array.isArray(option)) return 'لازم تاكل';
+  const ok = opts.some(o => o.length === option.length && o.every(id => option.includes(id)));
+  return ok ? null : 'أكل غلط';
+}
+
+// ====================== HTTP ======================
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let data = '';
+    req.on('data', ch => { data += ch; if (data.length > 20000) { req.destroy(); reject(new Error('big')); } });
+    req.on('end', () => { try { resolve(data ? JSON.parse(data) : {}); } catch (e) { reject(e); } });
+    req.on('error', reject);
+  });
+}
+function json(res, code, obj) {
+  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(obj));
+}
+
+function getRoomPlayer(b) {
+  const room = rooms.get(String(b.room || '').toUpperCase());
+  if (!room) return { err: 'الغرفة مش موجودة' };
+  const seat = findSeat(room, b.pid);
+  if (seat < 0) return { err: 'مش عضو في الغرفة' };
+  return { room: room, seat: seat };
+}
+
+async function handleApi(req, res, pathname) {
+  let b = {};
+  if (req.method === 'POST') {
+    try { b = await readBody(req); } catch (e) { return json(res, 400, { error: 'طلب غلط' }); }
+  }
+  if (pathname === '/api/config') {
+    const ice = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }];
+    if (process.env.TURN_URL) {
+      ice.push({ urls: process.env.TURN_URL.split(','), username: process.env.TURN_USER || '', credential: process.env.TURN_PASS || '' });
+    }
+    return json(res, 200, { iceServers: ice });
+  }
+  if (pathname === '/api/create') {
+    const r = createRoom(b.name, Number(b.n));
+    return json(res, 200, { room: r.room.code, pid: r.pid });
+  }
+  if (pathname === '/api/join') {
+    const room = rooms.get(String(b.room || '').toUpperCase());
+    if (!room) return json(res, 404, { error: 'الغرفة مش موجودة' });
+    if (room.phase !== 'lobby') return json(res, 400, { error: 'اللعبة بدات' });
+    const seat = room.players.findIndex(p => !p);
+    if (seat < 0) return json(res, 400, { error: 'الغرفة مليانة' });
+    const pid = newPid();
+    room.players[seat] = { pid: pid, name: cleanName(b.name, 'لاعب ' + (seat + 1)), bot: false, connected: false, voice: false };
+    broadcast(room);
+    return json(res, 200, { room: room.code, pid: pid });
+  }
+  const g = getRoomPlayer(b);
+  if (g.err) return json(res, 404, { error: g.err });
+  const room = g.room, seat = g.seat;
+
+  if (pathname === '/api/addbot') {
+    if (room.hostPid !== b.pid || room.phase !== 'lobby') return json(res, 400, { error: 'ما تقدرش' });
+    const s = room.players.findIndex(p => !p);
+    if (s < 0) return json(res, 400, { error: 'الغرفة مليانة' });
+    room.players[s] = { pid: 'bot' + s, name: 'كمبيوتر ' + s, bot: true, connected: true, voice: false };
+    broadcast(room);
+    return json(res, 200, { ok: true });
+  }
+  if (pathname === '/api/removebot') {
+    if (room.hostPid !== b.pid || room.phase !== 'lobby') return json(res, 400, { error: 'ما تقدرش' });
+    for (let i = room.n - 1; i >= 0; i--) {
+      if (room.players[i] && room.players[i].bot) { room.players[i] = null; break; }
+    }
+    broadcast(room);
+    return json(res, 200, { ok: true });
+  }
+  if (pathname === '/api/start') {
+    if (room.hostPid !== b.pid) return json(res, 400, { error: 'صاحب الغرفة بس يبدا' });
+    if (room.phase !== 'lobby' && room.phase !== 'over') return json(res, 400, { error: 'اللعبة شغالة' });
+    if (room.players.some(p => !p)) return json(res, 400, { error: 'لسه ناقص لاعبين' });
+    startGame(room);
+    return json(res, 200, { ok: true });
+  }
+  if (pathname === '/api/move') {
+    const err = validateMove(room, seat, b.cardId, b.option);
+    if (err) return json(res, 400, { error: err });
+    doMove(room, seat, b.cardId, b.option || null);
+    return json(res, 200, { ok: true });
+  }
+  if (pathname === '/api/next') {
+    if (room.phase !== 'roundEnd') return json(res, 200, { ok: true });
+    room.ready.add(seat);
+    const humans = room.players.map((p, i) => ({ p: p, i: i })).filter(x => x.p && !x.p.bot && x.p.connected);
+    if (humans.every(x => room.ready.has(x.i))) startRound(room);
+    else broadcast(room);
+    return json(res, 200, { ok: true });
+  }
+  if (pathname === '/api/voice') {
+    room.players[seat].voice = !!b.on;
+    broadcast(room);
+    return json(res, 200, { ok: true });
+  }
+  if (pathname === '/api/signal') {
+    const to = room.players[Number(b.to)];
+    if (to && room.clients.has(to.pid)) send(room.clients.get(to.pid), 'signal', { from: seat, data: b.data });
+    return json(res, 200, { ok: true });
+  }
+  if (pathname === '/api/leave') {
+    if (room.phase === 'lobby') {
+      if (room.hostPid === b.pid) {
+        for (const [, r] of room.clients) { try { r.end(); } catch (e) { /* x */ } }
+        rooms.delete(room.code);
+      } else {
+        room.players[seat] = null;
+        const c = room.clients.get(b.pid);
+        if (c) { try { c.end(); } catch (e) { /* x */ } room.clients.delete(b.pid); }
+        broadcast(room);
+      }
+    }
+    return json(res, 200, { ok: true });
+  }
+  return json(res, 404, { error: 'مش موجود' });
+}
+
+const server = http.createServer((req, res) => {
+  const u = new URL(req.url, 'http://x');
+  const pathname = u.pathname;
+  if (pathname === '/events') {
+    const room = rooms.get(String(u.searchParams.get('room') || '').toUpperCase());
+    const pid = u.searchParams.get('pid');
+    const seat = room ? findSeat(room, pid) : -1;
+    if (!room || seat < 0) { res.writeHead(404); return res.end('no'); }
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform',
+      'Connection': 'keep-alive', 'X-Accel-Buffering': 'no'
+    });
+    res.write('retry: 2000\n\n');
+    const old = room.clients.get(pid);
+    if (old) { try { old.end(); } catch (e) { /* x */ } }
+    room.clients.set(pid, res);
+    room.players[seat].connected = true;
+    broadcast(room);
+    req.on('close', () => {
+      if (room.clients.get(pid) === res) {
+        room.clients.delete(pid);
+        if (room.players[seat]) { room.players[seat].connected = false; room.players[seat].voice = false; }
+        broadcast(room);
+      }
+    });
+    return;
+  }
+  if (pathname.startsWith('/api/')) {
+    return handleApi(req, res, pathname).catch(() => json(res, 500, { error: 'خطأ في السيرفر' }));
+  }
+  if (pathname === '/' || pathname === '/index.html') {
+    fs.readFile(path.join(__dirname, 'index.html'), (err, data) => {
+      if (err) { res.writeHead(500); return res.end('index.html مش موجود'); }
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+      res.end(data);
+    });
+    return;
+  }
+  if (pathname === '/health') { res.writeHead(200); return res.end('ok'); }
+  res.writeHead(404); res.end('not found');
+});
+
+// نبض عشان الاتصال ما يتقطعش
+setInterval(() => {
+  for (const room of rooms.values()) for (const res of room.clients.values()) { try { res.write(': ping\n\n'); } catch (e) { /* x */ } }
+}, 20000);
+// تنظيف الغرف القديمة
+setInterval(() => {
+  const now = Date.now();
+  for (const [code, room] of rooms) {
+    if (room.clients.size === 0 && now - room.touched > 2 * 3600 * 1000) rooms.delete(code);
+  }
+}, 600000);
+
+if (require.main === module) {
+  server.listen(PORT, () => console.log('الشكبة شغالة على البورت ' + PORT));
+}
+module.exports = { server, getOptions, applyMove, newRound, scoreRound, aiChoose };
