@@ -101,6 +101,7 @@ function scoreRound(R) {
   function cmp(key, a, b) {
     let w = -1;
     if (a > b) w = 0; else if (b > a) w = 1;
+    if (R.noCarta !== undefined) w = 1 - R.noCarta;
     if (w >= 0) out.pts[w]++;
     out.rows.push({ key: key, a: a, b: b, w: w });
   }
@@ -111,6 +112,7 @@ function scoreRound(R) {
   if (a === b) { a = cnt(cap[0], c => c.v === 6); b = cnt(cap[1], c => c.v === 6); k = 'sixes'; }
   cmp(k, a, b);
   // الشكبة تنحسب بقيمة الورقة اللي نظفت الطاولة
+  if (R.noCarta !== undefined) out.noCarta = R.noCarta;
   out.rows.push({ key: 'shkoba', a: R.shkoba[0], b: R.shkoba[1], w: -2, n: [R.shkCount[0], R.shkCount[1]] });
   out.pts[0] += R.shkoba[0];
   out.pts[1] += R.shkoba[1];
@@ -174,12 +176,13 @@ function cleanName(s, fallback) {
   return s || fallback;
 }
 
-function createRoom(name, n) {
-  n = n === 4 ? 4 : 2;
+function createRoom(name, n, game) {
+  game = game === 'kh' ? 'kh' : 'sh';
+  n = game === 'kh' ? (n === 5 ? 5 : 4) : (n === 4 ? 4 : 2);
   const code = makeCode();
   const pid = newPid();
   const room = {
-    code: code, n: n, players: Array(n).fill(null), hostPid: pid, phase: 'lobby',
+    code: code, game: game, n: n, players: Array(n).fill(null), hostPid: pid, phase: 'lobby',
     G: null, R: null, clients: new Map(), ready: new Set(), last: null, summary: null,
     winner: null, winReason: null, botTimer: null, touched: Date.now(), evN: 0
   };
@@ -191,6 +194,7 @@ function createRoom(name, n) {
 function findSeat(room, pid) { return room.players.findIndex(p => p && p.pid === pid); }
 
 function view(room, pid) {
+  if (room.game === 'kh') return khView(room, pid);
   const seat = findSeat(room, pid);
   const R = room.R, G = room.G;
   return {
@@ -241,6 +245,7 @@ function pickDealer(G, n) {
 }
 
 function startGame(room) {
+  if (room.game === 'kh') return khStartGame(room);
   const n = room.n;
   room.G = { total: [0, 0], target: n === 4 ? 61 : 31, roundNo: 0, lastDealer: 0, dealtAt: Array(n).fill(0), nines: [0, 0] };
   room.winner = null;
@@ -249,6 +254,7 @@ function startGame(room) {
 }
 
 function startRound(room) {
+  if (room.game === 'kh') return khStartRound(room);
   const G = room.G;
   G.roundNo++;
   const dealer = pickDealer(G, room.n);
@@ -274,14 +280,16 @@ function scheduleBot(room) {
     const seat = room.R.turn;
     const q = room.players[seat];
     if (!q || !q.bot) return;
+    if (room.game === 'kh') { const c = khAi(room.R, seat); khDoMove(room, seat, c ? c.id : null, true, !c); return; }
     const m = aiChoose(room.R, seat);
     doMove(room, seat, m.cardId, m.option);
   }, process.env.FAST ? 2 : 1100 + Math.random() * 600);
 }
 
-function doMove(room, seat, cardId, option) {
+function doMove(room, seat, cardId, option, call) {
   const R = room.R;
   const res = applyMove(R, room.n, seat, cardId, option);
+  if (R.over && !call && !(room.players[seat] && room.players[seat].bot)) R.noCarta = seat % 2;
   room.last = { type: 'move', seat: seat, card: res.card, captured: res.captured, shkoba: res.shkoba, pts: res.shkPts || 0, dealt: !!res.dealt, n: ++room.evN };
   if (R.over) endRound(room);
   broadcast(room);
@@ -343,6 +351,120 @@ function validateMove(room, seat, cardId, option) {
   return ok ? null : 'أكل غلط';
 }
 
+
+// ====================== لعبة خمسات ======================
+const KH_SUITS = ['d', 'h', 's', 'c'];
+function khPts(c) { return c.v === 1 ? 25 : (c.v >= 8 ? 10 : 5); }
+function khNewRound(n) {
+  const deck = buildDeck();
+  const hands = Array.from({ length: n }, () => []);
+  deck.forEach((c, i) => hands[i % n].push(c));
+  hands.forEach(h => h.sort((a, b) => KH_SUITS.indexOf(a.s) - KH_SUITS.indexOf(b.s) || a.v - b.v));
+  const board = { d: null, h: null, s: null, c: null };
+  let start = 0;
+  hands.forEach((h, i) => { if (h.some(c => c.id === 'd5')) start = i; });
+  return { hands: hands, board: board, turn: start, starter: start, bonus: Array(n).fill(0), pen: Array(n).fill(0), over: false, closer: -1, closeCard: null, plays: 0 };
+}
+function khCanPlay(board, c, first) {
+  if (first) return c.id === 'd5';
+  const b = board[c.s];
+  if (!b) return c.v === 5;
+  return c.v === b[0] - 1 || c.v === b[1] + 1;
+}
+function khPlayable(R, seat) { return R.hands[seat].filter(c => khCanPlay(R.board, c, R.plays === 0)); }
+function khApply(R, n, seat, cardId, call) {
+  const hand = R.hands[seat];
+  const card = hand.splice(hand.findIndex(c => c.id === cardId), 1)[0];
+  const b = R.board[card.s];
+  if (!b) R.board[card.s] = [card.v, card.v];
+  else if (card.v < b[0]) b[0] = card.v; else b[1] = card.v;
+  R.plays++;
+  const res = { seat: seat, card: card, suit: false, penalty: false, call: !!call };
+  const bb = R.board[card.s];
+  if (bb[0] === 1 && bb[1] === 10) { R.bonus[seat] -= 10; res.suit = true; }
+  if (hand.length === 1 && !call) { R.pen[seat] += 10; res.penalty = true; }
+  if (hand.length === 0) { R.over = true; R.closer = seat; R.closeCard = card; }
+  else R.turn = (seat + 1) % n;
+  return res;
+}
+function khScore(R, n) {
+  const rows = [];
+  for (let i = 0; i < n; i++) {
+    const hp = R.hands[i].reduce((s, c) => s + khPts(c), 0);
+    let delta = hp + R.bonus[i] + R.pen[i];
+    let closeBonus = 0;
+    if (i === R.closer) closeBonus = R.closeCard.v === 5 ? -25 : -10;
+    delta += closeBonus;
+    rows.push({ seat: i, hand: hp, left: R.hands[i].length, suit: R.bonus[i], pen: R.pen[i], close: closeBonus, delta: delta });
+  }
+  return { rows: rows, closer: R.closer };
+}
+function khAi(R, seat) {
+  const opts = khPlayable(R, seat);
+  if (!opts.length) return null;
+  let best = null, bs = -1e9;
+  for (const c of opts) {
+    const b = R.board[c.s];
+    let sc = khPts(c) + Math.random() * 4;
+    if (b && ((c.v < b[0] && c.v === 1 && b[1] === 10) || (c.v > b[1] && c.v === 10 && b[0] === 1))) sc += 30;
+    if (!b) sc -= 6;
+    if (R.hands[seat].length === 2) sc += 0;
+    if (sc > bs) { bs = sc; best = c; }
+  }
+  return best;
+}
+function khStartGame(room) {
+  room.G = { total: Array(room.n).fill(0), target: 200, roundNo: 0 };
+  room.winner = null; room.winReason = null;
+  khStartRound(room);
+}
+function khStartRound(room) {
+  room.G.roundNo++;
+  room.R = khNewRound(room.n);
+  room.phase = 'playing'; room.summary = null; room.ready = new Set();
+  room.last = { type: 'newround', seat: room.R.turn, n: ++room.evN };
+  broadcast(room);
+  scheduleBot(room);
+}
+function khEnd(room) {
+  const G = room.G, sc = khScore(room.R, room.n);
+  sc.roundNo = G.roundNo;
+  sc.rows.forEach(r => { G.total[r.seat] += r.delta; });
+  sc.total = G.total.slice();
+  if (G.total.some(t => t >= G.target)) {
+    let w = 0;
+    G.total.forEach((t, i) => { if (t < G.total[w]) w = i; });
+    room.winner = w; room.winReason = 'score'; room.phase = 'over';
+  } else room.phase = 'roundEnd';
+  room.summary = sc; room.ready = new Set();
+}
+function khDoMove(room, seat, cardId, call, pass) {
+  const R = room.R;
+  if (pass) room.last = { type: 'pass', seat: seat, n: ++room.evN, };
+  const nxt = () => { R.turn = (seat + 1) % room.n; };
+  if (pass) nxt();
+  else {
+    const res = khApply(R, room.n, seat, cardId, call);
+    room.last = { type: 'move', seat: seat, card: res.card, suit: res.suit, penalty: res.penalty, n: ++room.evN };
+    if (R.over) khEnd(room);
+  }
+  broadcast(room);
+  scheduleBot(room);
+}
+function khView(room, pid) {
+  const seat = findSeat(room, pid), R = room.R, G = room.G;
+  return {
+    game: 'kh', code: room.code, n: room.n, phase: room.phase, you: seat, isHost: room.hostPid === pid,
+    players: room.players.map((p, i) => p ? { seat: i, name: p.name, bot: p.bot, connected: p.bot || p.connected, voice: !!p.voice, hand: R ? R.hands[i].length : 0 } : null),
+    target: 200, total: G ? G.total : [], roundNo: G ? G.roundNo : 0,
+    turn: R ? R.turn : -1, board: R ? R.board : null,
+    myHand: (R && seat >= 0) ? R.hands[seat] : [],
+    playable: (R && seat >= 0 && room.phase === 'playing' && R.turn === seat) ? khPlayable(R, seat).map(c => c.id) : [],
+    plays: R ? R.plays : 0,
+    last: room.last, summary: room.summary, ready: Array.from(room.ready), winner: room.winner, winReason: room.winReason
+  };
+}
+
 // ====================== HTTP ======================
 function readBody(req) {
   return new Promise((resolve, reject) => {
@@ -372,13 +494,15 @@ async function handleApi(req, res, pathname) {
   }
   if (pathname === '/api/config') {
     const ice = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }];
-    if (process.env.TURN_URL) {
+    if (!process.env.TURN_URL) {
+      ice.push({ urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' });
+    } else {
       ice.push({ urls: process.env.TURN_URL.split(','), username: process.env.TURN_USER || '', credential: process.env.TURN_PASS || '' });
     }
     return json(res, 200, { iceServers: ice });
   }
   if (pathname === '/api/create') {
-    const r = createRoom(b.name, Number(b.n));
+    const r = createRoom(b.name, Number(b.n), b.game);
     return json(res, 200, { room: r.room.code, pid: r.pid });
   }
   if (pathname === '/api/join') {
@@ -419,10 +543,22 @@ async function handleApi(req, res, pathname) {
     startGame(room);
     return json(res, 200, { ok: true });
   }
+  if (pathname === '/api/move' && room.game === 'kh') {
+    if (room.phase !== 'playing' || room.R.turn !== seat) return json(res, 400, { error: 'مش دورك' });
+    if (b.pass) {
+      if (khPlayable(room.R, seat).length) return json(res, 400, { error: 'عندك ورقة تتلعب، ما تقدرش تقول باز' });
+      khDoMove(room, seat, null, false, true);
+      return json(res, 200, { ok: true });
+    }
+    const c = room.R.hands[seat].find(x => x.id === b.cardId);
+    if (!c || !khCanPlay(room.R.board, c, room.R.plays === 0)) return json(res, 400, { error: 'الورقة هادي ما تتلعبش' });
+    khDoMove(room, seat, c.id, !!b.call, false);
+    return json(res, 200, { ok: true });
+  }
   if (pathname === '/api/move') {
     const err = validateMove(room, seat, b.cardId, b.option);
     if (err) return json(res, 400, { error: err });
-    doMove(room, seat, b.cardId, b.option || null);
+    doMove(room, seat, b.cardId, b.option || null, !!b.call);
     return json(res, 200, { ok: true });
   }
   if (pathname === '/api/next') {
@@ -462,6 +598,23 @@ async function handleApi(req, res, pathname) {
         const c = room.clients.get(b.pid);
         if (c) { try { c.end(); } catch (e) { /* x */ } room.clients.delete(b.pid); }
         broadcast(room);
+      }
+    } else {
+      const me = room.players[seat];
+      me.bot = true; me.connected = true; me.voice = false; me.pid = 'bot' + seat;
+      me.name = me.name + ' 🤖';
+      const c = room.clients.get(b.pid);
+      if (c) { try { c.end(); } catch (e) { /* x */ } room.clients.delete(b.pid); }
+      const humans = room.players.filter(p => p && !p.bot);
+      if (!humans.length) {
+        if (room.botTimer) clearTimeout(room.botTimer);
+        rooms.delete(room.code);
+      } else {
+        if (room.hostPid === b.pid) room.hostPid = humans[0].pid;
+        if (room.phase === 'roundEnd') {
+          const hs = room.players.map((p, i) => ({ p: p, i: i })).filter(x => x.p && !x.p.bot && x.p.connected);
+          if (hs.every(x => room.ready.has(x.i))) startRound(room); else broadcast(room);
+        } else { broadcast(room); scheduleBot(room); }
       }
     }
     return json(res, 200, { ok: true });
