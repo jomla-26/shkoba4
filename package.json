@@ -1,0 +1,12 @@
+{
+  "name": "shkoba-online",
+  "version": "1.0.0",
+  "description": "الشكبة الليبية أونلاين",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
