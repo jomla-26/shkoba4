@@ -280,7 +280,7 @@ function scheduleBot(room) {
     const seat = room.R.turn;
     const q = room.players[seat];
     if (!q || !q.bot) return;
-    if (room.game === 'kh') { const c = khAi(room.R, seat); khDoMove(room, seat, c ? c.id : null, true, !c); return; }
+    if (room.game === 'kh') { if (room.R.plays === 0 && khAces(room.R, seat) >= 3) { khRedeal(room, seat); return; } const c = khAi(room.R, seat); khDoMove(room, seat, c ? c.id : null, true, !c); return; }
     const m = aiChoose(room.R, seat);
     doMove(room, seat, m.cardId, m.option);
   }, process.env.FAST ? 2 : 1100 + Math.random() * 600);
@@ -413,6 +413,13 @@ function khAi(R, seat) {
   }
   return best;
 }
+function khAces(R, seat) { return R.hands[seat].filter(c => c.v === 1).length; }
+function khRedeal(room, seat) {
+  room.R = khNewRound(room.n);
+  room.last = { type: 'redeal', seat: seat, n: ++room.evN };
+  broadcast(room);
+  scheduleBot(room);
+}
 function khStartGame(room) {
   room.G = { total: Array(room.n).fill(0), target: 200, roundNo: 0 };
   room.winner = null; room.winReason = null;
@@ -543,6 +550,12 @@ async function handleApi(req, res, pathname) {
     startGame(room);
     return json(res, 200, { ok: true });
   }
+  if (pathname === '/api/redeal' && room.game === 'kh') {
+    if (room.phase !== 'playing' || room.R.plays !== 0) return json(res, 400, { error: 'فات الوقت، 5 ديناري اتلعبت' });
+    if (khAces(room.R, seat) < 3) return json(res, 400, { error: 'لازم يكون عندك 3 لاصات' });
+    khRedeal(room, seat);
+    return json(res, 200, { ok: true });
+  }
   if (pathname === '/api/move' && room.game === 'kh') {
     if (room.phase !== 'playing' || room.R.turn !== seat) return json(res, 400, { error: 'مش دورك' });
     if (b.pass) {
@@ -575,10 +588,10 @@ async function handleApi(req, res, pathname) {
     return json(res, 200, { ok: true });
   }
   if (pathname === '/api/emoji') {
-    const OK = ['😂', '🤣', '😢', '😭', '😡', '😎', '👏', '🔥', '👍', '🤔', '😱', '🥱', '😍', '🙏', '💪', '🤝'];
+    const OK = ['😂', '😭', '😢', '😡', '😎', '😱', '😍', '🤔', '⏰', '👏', '👍', '🔥', '😜', '🥱', '🙏', '💪'];
     if (!OK.includes(b.e)) return json(res, 400, { error: 'x' });
     const me = room.players[seat], now = Date.now();
-    if (now - (me.lastEmoji || 0) < 500) return json(res, 200, { ok: true });
+    if (now - (me.lastEmoji || 0) < 900) return json(res, 200, { ok: true });
     me.lastEmoji = now;
     for (const [, r] of room.clients) send(r, 'emoji', { seat: seat, e: b.e });
     return json(res, 200, { ok: true });

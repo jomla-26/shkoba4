@@ -146,10 +146,10 @@ input:focus{border-color:var(--gold)}
 #sKh .seat .av{width:32px;height:32px;font-size:15px;border-width:2px}
 #sKh .seat .nm{max-width:60px}
 #sKh .seat b.tot{color:var(--gold);font-size:15px}
-#board{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;background:radial-gradient(ellipse at center,rgba(255,255,255,.07),rgba(0,0,0,.2));border:3px solid rgba(255,213,74,.22);border-radius:22px;padding:8px 4px;box-shadow:inset 0 0 40px rgba(0,0,0,.35);min-height:0}
+#board{flex:1;display:flex;flex-direction:column;justify-content:center;gap:7px;overflow:hidden;background:radial-gradient(ellipse at center,rgba(255,255,255,.07),rgba(0,0,0,.2));border:3px solid rgba(255,213,74,.22);border-radius:22px;padding:8px 4px;box-shadow:inset 0 0 40px rgba(0,0,0,.35);min-height:0}
 #board .brow{display:flex;justify-content:center;gap:2px;direction:ltr}
-#board .slot{width:8.6vw;max-width:40px;aspect-ratio:2/3;border-radius:5px;border:1.5px dashed rgba(255,255,255,.18);position:relative;flex:none}
-#board .slot .card{position:absolute;left:0;top:0;--fs:calc(min(8.6vw,40px)/4);cursor:default;transform:none;box-shadow:0 1px 3px rgba(0,0,0,.5);border-width:1px;border-radius:.45em}
+#board .slot{width:8.4vw;max-width:36px;aspect-ratio:2/3;border-radius:5px;border:1.5px dashed rgba(255,255,255,.18);position:relative;flex:none}
+#board .slot .card{position:absolute;left:0;top:0;--fs:calc(min(8.4vw,36px)/4);cursor:default;transform:none;box-shadow:0 1px 3px rgba(0,0,0,.5);border-width:1px;border-radius:.45em}
 #board .slot .card .co{font-size:1.5em}
 #board .slot .card .mid{padding:1.5em .8em}
 #board .slot .card .big{font-size:3em}
@@ -165,6 +165,47 @@ input:focus{border-color:var(--gold)}
 #bCall{display:none;align-self:center;background:linear-gradient(#e53935,#a51d1d);box-shadow:0 3px 0 #6d1010;font-size:18px}
 #bCall.on{background:linear-gradient(#4cd37a,#1f9b52);box-shadow:0 3px 0 #136b37}
 #modal .wide{max-width:520px}
+
+.card.simple .sv{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;gap:.1em}
+.card.simple .sv b{font-size:2.3em;font-weight:800}
+.card.simple .sv i{font-style:normal;font-size:2.2em}
+.card.simple.n .co{display:none}
+#board .slot .card.simple .sv b{font-size:3.2em}
+#board .slot .card.simple .sv i{font-size:2.8em}
+#board .slot .card.simple .mid{padding:0}
+#khHand{flex-wrap:wrap;gap:6px;height:auto;align-content:flex-end;padding:0 4px 12px;--fs:14px}
+#khHand .card{margin-inline:0;transform:none}
+#khHand .card.ok{transform:translateY(-6px)}
+#khHand .card.sel{transform:translateY(-14px) scale(1.05)}
+#khRedeal{display:none;background:linear-gradient(#e53935,#a51d1d);box-shadow:0 3px 0 #6d1010;font-size:15px;padding:10px 12px}
+
+.chb svg{width:100%;height:100%;display:block}
+#tray button{width:56px;height:56px;padding:3px}
+#tray button svg *{animation:none!important}
+.emo{width:104px;height:104px;font-size:0}
+.emo svg{width:100%;height:100%;overflow:visible}
+.emo .lab{position:absolute;left:50%;transform:translateX(-50%);bottom:-22px;white-space:nowrap;font-size:15px;font-weight:800;background:#fff;color:#b71c1c;border-radius:12px;padding:2px 10px;border:2px solid #b71c1c}
+.k-shake,.k-mouth,.k-mouth2,.k-bob,.k-ring,.k-flick,.k-tongue,.k-clapL,.k-clapR{transform-box:fill-box;transform-origin:center}
+@keyframes kShake{25%{transform:translateX(-3px) rotate(-3deg)}75%{transform:translateX(3px) rotate(3deg)}}
+@keyframes kMouth{50%{transform:scaleY(.55)}}
+@keyframes kMouth2{50%{transform:scale(1.2)}}
+@keyframes kTear{0%{transform:translateY(0);opacity:1}100%{transform:translateY(30px);opacity:0}}
+@keyframes kUp{0%{transform:translateY(0) scale(.5);opacity:0}25%{opacity:1}100%{transform:translateY(-36px) scale(1.2);opacity:0}}
+@keyframes kBob{50%{transform:translateY(-6px)}}
+@keyframes kRing{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
+@keyframes kFlick{50%{transform:scaleY(1.1) scaleX(.93)}}
+@keyframes kTongue{50%{transform:translateY(4px) rotate(7deg)}}
+@keyframes kClap{50%{transform:translateX(var(--dx))}}
+.k-shake{animation:kShake .13s infinite}
+.k-mouth{transform-origin:50% 0;animation:kMouth .22s infinite}
+.k-mouth2{animation:kMouth2 1s infinite}
+.k-tear{animation:kTear .9s infinite}
+.k-up{animation:kUp 1.5s infinite}
+.k-bob{animation:kBob .5s infinite}
+.k-ring{animation:kRing .12s infinite}
+.k-flick{transform-origin:50% 100%;animation:kFlick .25s infinite}
+.k-tongue{animation:kTongue .4s infinite}
+.k-clapL,.k-clapR{animation:kClap .35s infinite}
 </style>
 </head>
 <body>
@@ -266,10 +307,11 @@ input:focus{border-color:var(--gold)}
   <div class="row-act" style="gap:8px">
     <button class="btn main" id="khAct" style="display:none">العب</button>
     <button class="btn" id="khPass" style="display:none">باز ✋</button>
+    <button class="btn" id="khRedeal">🔄 عندي 3 لاصات: إعادة</button>
     <button class="btn" id="khCall" style="display:none">☝️ وان كارت!</button>
   </div>
   <div id="khHand"></div>
-  <button class="btn round" id="bEmoji3" style="position:absolute;left:10px;bottom:calc(env(safe-area-inset-bottom) + 178px);width:48px;height:48px;font-size:26px">😄</button>
+  <button class="btn round" id="bEmoji3" style="position:absolute;left:10px;bottom:calc(env(safe-area-inset-bottom) + 215px);width:48px;height:48px;font-size:26px">😄</button>
 </div>
 <div id="tray"></div>
 <div id="banner"><div class="big" id="bnBig"></div><div class="sub" id="bnSub"></div></div>
@@ -281,11 +323,34 @@ input:focus{border-color:var(--gold)}
 const SUITS={d:{sym:'♦',color:'red'},h:{sym:'♥',color:'red'},s:{sym:'♠',color:'black'},c:{sym:'♣',color:'black'}};
 const FNAME={8:'المجيرة',9:'الكوال',10:'الري'};
 const COLORS=['#e0563b','#2f80ed','#8e44ad','#16a085','#d4a017','#c2185b'];
-const EMOJIS=['😂','🤣','😢','😭','😡','😎','👏','🔥','👍','🤔','😱','🥱','😍','🙏','💪','🤝'];
 const $=id=>document.getElementById(id);
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2600);}
 function hashN(str){let h=0;for(let i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))|0;return Math.abs(h);}
+
+// ================== شخصيات الايموجي ==================
+const EMOJIS=['😂','😭','😢','😡','😎','😱','😍','🤔','⏰','👏','👍','🔥','😜','🥱','🙏','💪'];
+const F='<circle cx="50" cy="52" r="42" fill="#ffd23f" stroke="#7a4b00" stroke-width="3"/><ellipse cx="36" cy="30" rx="12" ry="7" fill="#fff6b0" opacity=".65"/>';
+const ST='stroke="#3b2200" stroke-width="4" stroke-linecap="round" fill="none"';
+const CH={
+'😂':'<svg viewBox="0 0 100 100"><g class="k-shake">'+F+'<path d="M26 44 Q34 32 43 44" '+ST+'/><path d="M57 44 Q66 32 74 44" '+ST+'/><g class="k-mouth"><path d="M24 58 Q50 100 76 58 Z" fill="#6b1414" stroke="#3b2200" stroke-width="3" stroke-linejoin="round"/><path d="M29 60 Q50 67 71 60 L70 56 Q50 61 30 56Z" fill="#fff"/><ellipse cx="50" cy="82" rx="13" ry="7" fill="#ff7b86"/></g></g><ellipse class="k-tear" cx="20" cy="50" rx="4" ry="6" fill="#4fc3f7"/><ellipse class="k-tear" style="animation-delay:.45s" cx="80" cy="50" rx="4" ry="6" fill="#4fc3f7"/></svg>',
+'😭':'<svg viewBox="0 0 100 100"><g class="k-shake">'+F+'<path d="M26 46 Q34 52 43 46" '+ST+'/><path d="M57 46 Q66 52 74 46" '+ST+'/><path d="M24 34 L44 40 M76 34 L56 40" '+ST+'/><g class="k-mouth"><path d="M32 80 Q50 56 68 80 Q50 72 32 80Z" fill="#6b1414" stroke="#3b2200" stroke-width="3" stroke-linejoin="round"/></g></g><ellipse class="k-tear" cx="30" cy="56" rx="5" ry="9" fill="#4fc3f7"/><ellipse class="k-tear" style="animation-delay:.3s" cx="70" cy="56" rx="5" ry="9" fill="#4fc3f7"/><ellipse class="k-tear" style="animation-delay:.6s" cx="26" cy="52" rx="4" ry="7" fill="#4fc3f7"/><ellipse class="k-tear" style="animation-delay:.15s" cx="74" cy="52" rx="4" ry="7" fill="#4fc3f7"/></svg>',
+'😢':'<svg viewBox="0 0 100 100"><g class="k-bob">'+F+'<circle cx="35" cy="48" r="5" fill="#3b2200"/><circle cx="65" cy="48" r="5" fill="#3b2200"/><path d="M26 40 L44 33 M74 40 L56 33" '+ST+'/><path d="M36 74 Q50 62 64 74" '+ST+'/></g><ellipse class="k-tear" cx="38" cy="58" rx="4" ry="7" fill="#4fc3f7"/></svg>',
+'😡':'<svg viewBox="0 0 100 100"><g class="k-shake"><circle cx="50" cy="52" r="42" fill="#ff7a5c" stroke="#7a1a00" stroke-width="3"/><path d="M24 32 L46 44 M76 32 L54 44" stroke="#2b0a00" stroke-width="5" stroke-linecap="round"/><circle cx="36" cy="52" r="5" fill="#2b0a00"/><circle cx="64" cy="52" r="5" fill="#2b0a00"/><path d="M30 76 Q50 60 70 76 Z" fill="#fff" stroke="#2b0a00" stroke-width="3" stroke-linejoin="round"/><path d="M40 70 L40 76 M50 67 L50 76 M60 70 L60 76" stroke="#2b0a00" stroke-width="2"/></g><circle class="k-up" cx="22" cy="14" r="6" fill="#fff"/><circle class="k-up" style="animation-delay:.5s" cx="50" cy="8" r="7" fill="#fff"/><circle class="k-up" style="animation-delay:1s" cx="78" cy="14" r="6" fill="#fff"/></svg>',
+'😎':'<svg viewBox="0 0 100 100"><g class="k-bob">'+F+'<rect x="18" y="38" width="30" height="18" rx="7" fill="#111"/><rect x="52" y="38" width="30" height="18" rx="7" fill="#111"/><rect x="46" y="43" width="8" height="4" fill="#111"/><path d="M24 43 L32 43 M58 43 L66 43" stroke="#6cf" stroke-width="3" stroke-linecap="round"/><path d="M32 68 Q50 82 68 68" '+ST+'/></g><path class="k-up" d="M84 20 L87 28 L95 31 L87 34 L84 42 L81 34 L73 31 L81 28Z" fill="#fff"/></svg>',
+'😱':'<svg viewBox="0 0 100 100"><g class="k-shake">'+F+'<circle cx="36" cy="46" r="10" fill="#fff" stroke="#3b2200" stroke-width="3"/><circle cx="64" cy="46" r="10" fill="#fff" stroke="#3b2200" stroke-width="3"/><circle cx="36" cy="46" r="3.5" fill="#3b2200"/><circle cx="64" cy="46" r="3.5" fill="#3b2200"/><path d="M24 28 Q36 20 46 28 M54 28 Q64 20 76 28" '+ST+'/><g class="k-mouth"><ellipse cx="50" cy="76" rx="10" ry="13" fill="#6b1414" stroke="#3b2200" stroke-width="3"/></g></g><ellipse class="k-tear" cx="82" cy="30" rx="4" ry="7" fill="#4fc3f7"/></svg>',
+'😍':'<svg viewBox="0 0 100 100"><g class="k-bob">'+F+'<path d="M36 54 C24 44 24 34 32 34 C36 34 36 38 36 40 C36 38 36 34 40 34 C48 34 48 44 36 54Z" fill="#ff2d55"/><path d="M64 54 C52 44 52 34 60 34 C64 34 64 38 64 40 C64 38 64 34 68 34 C76 34 76 44 64 54Z" fill="#ff2d55"/><path d="M32 64 Q50 86 68 64 Z" fill="#6b1414" stroke="#3b2200" stroke-width="3" stroke-linejoin="round"/></g><path class="k-up" d="M14 24 C6 16 6 8 12 8 C14 8 14 10 14 11 C14 10 14 8 17 8 C22 8 22 16 14 24Z" fill="#ff2d55"/><path class="k-up" style="animation-delay:.6s" d="M88 24 C80 16 80 8 86 8 C88 8 88 10 88 11 C88 10 88 8 91 8 C96 8 96 16 88 24Z" fill="#ff5a7a"/></svg>',
+'🤔':'<svg viewBox="0 0 100 100"><g class="k-bob">'+F+'<circle cx="36" cy="48" r="4" fill="#3b2200"/><circle cx="64" cy="48" r="4" fill="#3b2200"/><path d="M26 36 Q36 28 46 36" '+ST+'/><path d="M56 40 L74 40" '+ST+'/><path d="M38 70 L62 66" '+ST+'/></g><text class="k-up" x="74" y="24" font-size="30" font-weight="800" fill="#fff" stroke="#333" stroke-width="1.5">?</text></svg>',
+'⏰':'<svg viewBox="0 0 100 100"><g class="k-ring"><circle cx="26" cy="22" r="11" fill="#c62828"/><circle cx="74" cy="22" r="11" fill="#c62828"/><circle cx="50" cy="56" r="36" fill="#fff" stroke="#c62828" stroke-width="7"/><path d="M50 56 L50 34 M50 56 L68 62" stroke="#111" stroke-width="4" stroke-linecap="round"/><circle cx="38" cy="50" r="3.5" fill="#111"/><circle cx="62" cy="50" r="3.5" fill="#111"/><path d="M30 42 L44 46 M70 42 L56 46" stroke="#111" stroke-width="3" stroke-linecap="round"/><path d="M40 76 Q50 68 60 76" '+ST+'/><path d="M28 90 L20 98 M72 90 L80 98" stroke="#c62828" stroke-width="5" stroke-linecap="round"/></g><path class="k-up" d="M6 44 L0 40 M94 44 L100 40 M8 30 L1 28 M92 30 L99 28" stroke="#c62828" stroke-width="4" stroke-linecap="round"/></svg>',
+'👏':'<svg viewBox="0 0 100 100"><g class="k-clapL" style="--dx:12px"><path d="M8 58 Q4 36 22 32 L40 38 Q50 46 46 66 Q30 82 12 72Z" fill="#ffd23f" stroke="#7a4b00" stroke-width="3" stroke-linejoin="round"/></g><g class="k-clapR" style="--dx:-12px"><path d="M92 58 Q96 36 78 32 L60 38 Q50 46 54 66 Q70 82 88 72Z" fill="#ffc21f" stroke="#7a4b00" stroke-width="3" stroke-linejoin="round"/></g><path class="k-up" d="M50 20 L50 6 M36 24 L28 12 M64 24 L72 12" stroke="#ff9800" stroke-width="4" stroke-linecap="round"/></svg>',
+'👍':'<svg viewBox="0 0 100 100"><g class="k-bob"><path d="M10 50 L30 50 L30 90 L10 90Z" fill="#3f8cff" stroke="#12306b" stroke-width="3" stroke-linejoin="round"/><path d="M34 52 Q48 40 46 22 Q46 12 55 14 Q64 18 60 36 L84 36 Q94 38 90 50 L86 80 Q84 90 74 90 L34 90Z" fill="#ffd23f" stroke="#7a4b00" stroke-width="3" stroke-linejoin="round"/></g><path class="k-up" d="M80 20 L83 28 L91 31 L83 34 L80 42 L77 34 L69 31 L77 28Z" fill="#fff"/></svg>',
+'🔥':'<svg viewBox="0 0 100 100"><g class="k-flick"><path d="M50 4 C58 26 80 34 78 62 C78 82 66 94 50 94 C34 94 22 82 22 62 C22 48 32 40 36 26 C40 34 44 36 46 34 C46 24 46 14 50 4Z" fill="#ff7a00" stroke="#a63d00" stroke-width="3" stroke-linejoin="round"/><path d="M50 40 C58 54 70 58 68 72 C68 84 60 90 50 90 C40 90 32 84 32 72 C32 62 44 58 50 40Z" fill="#ffd23f"/><circle cx="42" cy="68" r="3.5" fill="#3b2200"/><circle cx="58" cy="68" r="3.5" fill="#3b2200"/><path d="M42 78 Q50 84 58 78" '+ST+'/></g></svg>',
+'😜':'<svg viewBox="0 0 100 100"><g class="k-bob">'+F+'<path d="M26 46 Q34 38 43 46" '+ST+'/><circle cx="64" cy="46" r="6" fill="#3b2200"/><path d="M30 64 Q50 78 70 64" '+ST+'/><path class="k-tongue" d="M42 70 Q42 92 52 92 Q62 92 60 70Z" fill="#ff6b81" stroke="#a8324a" stroke-width="2.5"/></g></svg>',
+'🥱':'<svg viewBox="0 0 100 100"><g class="k-bob">'+F+'<path d="M26 44 Q34 50 43 44 M57 44 Q66 50 74 44" '+ST+'/><path d="M26 34 Q34 30 44 34" '+ST+'/><ellipse class="k-mouth2" cx="50" cy="72" rx="13" ry="16" fill="#6b1414" stroke="#3b2200" stroke-width="3"/></g><text class="k-up" x="74" y="26" font-size="22" font-weight="800" fill="#fff" stroke="#333" stroke-width="1.2">Z</text><text class="k-up" style="animation-delay:.7s" x="84" y="40" font-size="16" font-weight="800" fill="#fff" stroke="#333" stroke-width="1">z</text></svg>',
+'🙏':'<svg viewBox="0 0 100 100"><g class="k-bob">'+F+'<path d="M28 46 Q35 38 42 46 M58 46 Q65 38 72 46" '+ST+'/><path d="M38 62 Q50 72 62 62" '+ST+'/><path d="M38 100 L38 74 Q50 56 62 74 L62 100Z" fill="#ffc21f" stroke="#7a4b00" stroke-width="3" stroke-linejoin="round"/><path d="M50 62 L50 100" stroke="#7a4b00" stroke-width="2"/></g><path class="k-up" d="M84 20 L87 28 L95 31 L87 34 L84 42 L81 34 L73 31 L81 28Z" fill="#fff"/></svg>',
+'💪':'<svg viewBox="0 0 100 100"><g class="k-bob"><path d="M18 86 Q14 62 36 54 L62 28" stroke="#7a4b00" stroke-width="32" stroke-linecap="round" fill="none"/><path d="M18 86 Q14 62 36 54 L62 28" stroke="#ffd23f" stroke-width="25" stroke-linecap="round" fill="none"/><circle cx="40" cy="52" r="16" fill="#ffd23f" stroke="#7a4b00" stroke-width="3"/><circle cx="70" cy="24" r="15" fill="#ffc21f" stroke="#7a4b00" stroke-width="3"/><path d="M62 18 L62 30 M70 16 L70 32 M78 18 L78 30" stroke="#7a4b00" stroke-width="2.5"/></g><path class="k-up" d="M84 50 L87 58 L95 61 L87 64 L84 72 L81 64 L73 61 L81 58Z" fill="#fff"/></svg>'
+};
+const CHLAB={'⏰':'يلا العب!','😂':'هاهاها','😭':'ووووه','😡':'غضبان','😱':'يا ساتر!','😍':'حبيتها','🔥':'نااار','🥱':'زهقت'};
 
 // ================== الأصوات (WebAudio بدون ملفات) ==================
 const SFX=(()=>{
@@ -353,7 +418,34 @@ const SFX=(()=>{
       [523,523,523,659,784,659,784,1047].forEach((f,i)=>{tone(t+i*.16,f,.3,'square',.14);tone(t+i*.16,f/2,.3,'triangle',.2);});
       applause(t+.5,5,.6); cheer(t+.6,3,.4);
     },
-    lose(){ if(!ok())return; const t=ctx.currentTime; [392,370,349,311].forEach((f,i)=>tone(t+i*.28,f,.5,'triangle',.25)); applause(t+.2,1.2,.12); }
+    lose(){ if(!ok())return; const t=ctx.currentTime; [392,370,349,311].forEach((f,i)=>tone(t+i*.28,f,.5,'triangle',.25)); applause(t+.2,1.2,.12); },
+    emo(k){
+      if(!ok())return; const t=ctx.currentTime;
+      function voice(ts,f0,f1,dur,vol,F1,F2,vib){
+        const o=ctx.createOscillator(); o.type='sawtooth'; o.frequency.setValueAtTime(f0,ts); o.frequency.linearRampToValueAtTime(f1,ts+dur);
+        if(vib){const l=ctx.createOscillator(),lg=ctx.createGain(); l.frequency.value=vib; lg.gain.value=f0*.05; l.connect(lg); lg.connect(o.frequency); l.start(ts); l.stop(ts+dur+.05);}
+        const g=ctx.createGain(); g.gain.setValueAtTime(0.0001,ts); g.gain.exponentialRampToValueAtTime(vol,ts+Math.min(.04,dur*.3)); g.gain.setValueAtTime(vol,ts+dur*.6); g.gain.exponentialRampToValueAtTime(0.0001,ts+dur);
+        [F1,F2].forEach((f,i)=>{const b=ctx.createBiquadFilter(); b.type='bandpass'; b.frequency.value=f; b.Q.value=5; const bg=ctx.createGain(); bg.gain.value=i?0.6:1; o.connect(b); b.connect(bg); bg.connect(g);});
+        g.connect(master); o.start(ts); o.stop(ts+dur+.05);
+      }
+      if(k==='😂'){ for(let i=0;i<6;i++){const ts=t+i*.16; voice(ts,300-i*14,250-i*14,.12,.5*(1-i*.1),800,1300); nz(ts,.1,'highpass',3500,null,1,.1);} voice(t+1.0,420,300,.25,.35,700,1500); }
+      else if(k==='😭'){ for(let i=0;i<3;i++){const ts=t+i*.6; voice(ts,560,380,.5,.45,700,1100,7); nz(ts+.5,.08,'bandpass',1500,null,1,.15);} }
+      else if(k==='😢'){ voice(t,400,190,1,.4,600,1000,5); }
+      else if(k==='😡'){ const o=ctx.createOscillator(),g=ctx.createGain(),lp=ctx.createBiquadFilter(),am=ctx.createOscillator(),ag=ctx.createGain(); o.type='sawtooth'; o.frequency.value=70; lp.type='lowpass'; lp.frequency.value=500; am.frequency.value=28; ag.gain.value=.4; g.gain.value=.5; am.connect(ag); ag.connect(g.gain); o.connect(lp); lp.connect(g); g.connect(master); g.gain.setValueAtTime(.5,t); g.gain.linearRampToValueAtTime(0.0001,t+1.1); o.start(t); am.start(t); o.stop(t+1.1); am.stop(t+1.1); nz(t+.9,.15,'bandpass',1200,null,1,.3); }
+      else if(k==='😎'){ nz(t,.05,'highpass',2500,null,1,.5); tone(t+.1,880,.35,'triangle',.25); voice(t+.25,300,230,.4,.4,500,2300); }
+      else if(k==='😱'){ voice(t,350,1000,.55,.5,900,1600,9); nz(t+.55,.15,'bandpass',2500,null,1,.2); }
+      else if(k==='😍'){ tone(t,1500,.12,'sine',.35,700); nz(t+.1,.07,'bandpass',2600,null,2,.35); [1047,1319,1568,2093].forEach((f,i)=>tone(t+.25+i*.09,f,.3,'sine',.12)); }
+      else if(k==='🤔'){ voice(t,170,210,.4,.5,450,800); voice(t+.5,210,150,.55,.5,450,800); }
+      else if(k==='⏰'){ for(let i=0;i<3;i++) tone(t+i*.14,1400,.03,'square',.18); for(let i=0;i<12;i++) tone(t+.5+i*.07,i%2?1568:1318,.06,'square',.2); }
+      else if(k==='👏'){ applause(t,1.8,.6); }
+      else if(k==='👍'){ [523,659,784,1047].forEach((f,i)=>tone(t+i*.08,f,.28,'triangle',.28)); voice(t+.2,330,420,.3,.3,700,1300); }
+      else if(k==='🔥'){ nz(t,.8,'bandpass',300,2800,.8,.6); for(let i=0;i<14;i++) nz(t+Math.random()*.9,.025,'highpass',3000,null,1,.3); }
+      else if(k==='😜'){ const o=ctx.createOscillator(),g=ctx.createGain(),am=ctx.createOscillator(),ag=ctx.createGain(); o.type='sawtooth'; o.frequency.value=110; am.frequency.value=34; ag.gain.value=.4; g.gain.value=.4; am.connect(ag); ag.connect(g.gain); o.connect(g); g.connect(master); g.gain.setValueAtTime(.4,t); g.gain.linearRampToValueAtTime(0.0001,t+.9); o.start(t); am.start(t); o.stop(t+.9); am.stop(t+.9); nz(t,.9,'bandpass',2000,null,1,.15); }
+      else if(k==='🥱'){ voice(t,450,170,1.4,.4,700,1100); nz(t,1.4,'lowpass',1500,null,1,.1); }
+      else if(k==='🙏'){ [880,1320].forEach((f,i)=>tone(t+i*.05,f,1,'sine',.2)); tone(t,440,1.2,'sine',.15); }
+      else if(k==='💪'){ tone(t,200,.35,'square',.2,900); tone(t+.35,90,.2,'sine',.5,60); voice(t+.4,300,350,.3,.45,750,1250); }
+      else { tone(t,300,.12,'sine',.3,900); }
+    }
   };
   return API;
 })();
@@ -369,12 +461,14 @@ function cardHTML(c,cls,style){
   const s=SUITS[c.s];
   const gold=(c.s==='d'&&c.v===7)?' gold':'';
   let mid;
+  const simple=(cls||'').indexOf('simple')>=0;
   if(c.v>=8) mid=FACE[c.v];
+  else if(simple) mid='<div class="sv"><b>'+c.v+'</b><i>'+s.sym+'</i></div>';
   else if(c.v===1) mid='<div class="big">'+s.sym+'</div>';
   else mid='<div class="pips">'+('<span>'+s.sym+'</span>').repeat(c.v)+'</div>';
   const co='<span>'+c.v+'</span><span>'+s.sym+'</span>';
   const rot=((hashN(c.id)%11)-5);
-  return '<div class="card '+s.color+gold+' '+(cls||'')+'" data-id="'+c.id+'" style="--rot:'+rot+'deg;'+(style||'')+'"><div class="co tl">'+co+'</div><div class="mid">'+mid+'</div><div class="co br">'+co+'</div></div>';
+  return '<div class="card '+s.color+gold+' '+(cls||'')+(simple&&c.v<8?' n':'')+'" data-id="'+c.id+'" style="--rot:'+rot+'deg;'+(style||'')+'"><div class="co tl">'+co+'</div><div class="mid">'+mid+'</div><div class="co br">'+co+'</div></div>';
 }
 function cname(c){return (FNAME[c.v]||c.v)+SUITS[c.s].sym;}
 function getOptions(card,table){
@@ -663,25 +757,23 @@ function confetti(n){
 }
 
 // ================== الإيموجي ==================
-$('tray').innerHTML=EMOJIS.map(e=>'<button data-e="'+e+'">'+e+'</button>').join('');
+$('tray').innerHTML=EMOJIS.map(e=>'<button class="chb" data-e="'+e+'">'+CH[e]+'</button>').join('');
 $('bEmoji3').onclick=$('bEmoji').onclick=()=>{const t=$('tray');t.style.display=t.style.display==='grid'?'none':'grid';};
 $('tray').addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return;
   api('/api/emoji',{e:b.dataset.e}); $('tray').style.display='none';
 });
 function showEmoji(seat,e){
-  if(!S||!$('sGame').classList.contains('on')) return;
-  SFX.pop();
+  if(!S||!CH[e]) return;
+  const scr=document.querySelector('.screen.on'); if(!scr||scr.id==='sLobby'||scr.id==='sWait') return;
+  SFX.emo(e);
   const c=anchorCenter(seat);
-  const el=document.createElement('div'); el.className='emo'; el.textContent=e;
-  el.style.left=(c.x-26)+'px'; el.style.top=(c.y-30)+'px';
+  const el=document.createElement('div'); el.className='emo';
+  el.innerHTML=CH[e]+(CHLAB[e]?'<div class="lab">'+CHLAB[e]+'</div>':'');
+  el.style.left=Math.max(4,Math.min(innerWidth-108,c.x-52))+'px'; el.style.top=Math.max(4,c.y-30)+'px';
   document.body.appendChild(el);
-  let kf;
-  if(e==='😂'||e==='🤣') kf=[{transform:'scale(.2) rotate(0)',opacity:0},{transform:'scale(1.4) rotate(-14deg)',opacity:1,offset:.15},{transform:'scale(1.3) rotate(14deg)',offset:.3},{transform:'scale(1.4) rotate(-14deg)',offset:.45},{transform:'scale(1.3) rotate(14deg)',offset:.6},{transform:'scale(1.2) rotate(-8deg) translateY(-60px)',opacity:1,offset:.85},{transform:'scale(1) translateY(-100px)',opacity:0}];
-  else if(e==='😢'||e==='😭') kf=[{transform:'scale(.2)',opacity:0},{transform:'scale(1.35)',opacity:1,offset:.15},{transform:'scale(1.25) translateX(-6px)',offset:.3},{transform:'scale(1.25) translateX(6px)',offset:.45},{transform:'scale(1.2) translateX(-6px) translateY(10px)',offset:.7},{transform:'scale(1.1) translateY(50px)',opacity:0}];
-  else if(e==='🔥'||e==='😡') kf=[{transform:'scale(.2)',opacity:0},{transform:'scale(1.6)',opacity:1,offset:.15},{transform:'scale(1.2)',offset:.3},{transform:'scale(1.6)',offset:.45},{transform:'scale(1.2) translateY(-30px)',offset:.7},{transform:'scale(1) translateY(-90px)',opacity:0}];
-  else kf=[{transform:'scale(.2)',opacity:0},{transform:'scale(1.5)',opacity:1,offset:.2},{transform:'scale(1.2) translateY(-30px)',offset:.6},{transform:'scale(1) translateY(-100px)',opacity:0}];
-  const a=el.animate(kf,{duration:2200,easing:'ease-out',fill:'forwards'}); a.onfinish=()=>el.remove();
+  const a=el.animate([{transform:'scale(.2) rotate(-10deg)',opacity:0},{transform:'scale(1.25) rotate(4deg)',opacity:1,offset:.12},{transform:'scale(1)',opacity:1,offset:.22},{transform:'scale(1)',opacity:1,offset:.82},{transform:'scale(.9) translateY(-50px)',opacity:0}],{duration:2800,easing:'ease-out',fill:'forwards'});
+  a.onfinish=()=>el.remove();
 }
 
 // ================== نهاية الجولة ==================
@@ -768,6 +860,7 @@ function khRules(){
   '<li>اللي عنده <b>5 ديناري</b> يبدا، ولازم 5 ديناري تكون أول ورقة. الدور يلود على اليمين.</li>'+
   '<li>تلعب ورقة بجنب ورق نفس النوع: اللي قبلها أو اللي بعدها بالرقم (4 أو 6 على 5 وهكذا). وأي 5 من نوع جديد تقدر تحطها وتبدا بيها نوع جديد.</li>'+
   '<li>لو ما عندك ورقة تتلعب تدوس <b>باز</b> ويلعب اللي بعدك.</li>'+
+  '<li>لو جاك <b>3 لاصات</b> وقبل ما تتلعب 5 ديناري، تقدر تدوس "إعادة" ويتوزع الورق من جديد.</li>'+
   '<li>أول واحد يخلص ورقه يسكر الجولة. قيمة الورق: العادي 5، الصور (8 و9 و10) 10، واللاص 25.</li>'+
   '<li><b>النقاط (الأقل أحسن):</b> الباقين يتزادولهم نقاط الورق اللي باقي في ايديهم. اللي يسكر ينقصله 10، ولو سكر بـ5 ينقصله 25.</li>'+
   '<li>اللي يكمل نوع كامل (ياخذ اللاص والري) ينقصله 10.</li>'+
@@ -803,7 +896,7 @@ function renderKh(){
   for(const su of suits){
     const b=S.board[su]; bh+='<div class="brow">';
     for(let v=1;v<=10;v++){
-      bh+='<div class="slot" data-slot="'+su+v+'">'+((b&&v>=b[0]&&v<=b[1])?cardHTML({id:su+v,v:v,s:su},'','--rot:0deg'):'')+'</div>';
+      bh+='<div class="slot" data-slot="'+su+v+'">'+((b&&v>=b[0]&&v<=b[1])?cardHTML({id:su+v,v:v,s:su},'simple','--rot:0deg'):'')+'</div>';
     }
     bh+='</div>';
   }
@@ -814,7 +907,7 @@ function renderKh(){
   const hn=S.myHand.length; let hh='';
   S.myHand.forEach((c,i)=>{
     const r=0,y=0;
-    hh+=cardHTML(c,(c.id===khSel?'sel ':'')+(myTurn?(okSet.has(c.id)?'ok':'no'):''),'--r:'+r+'deg;--y:'+y+'px');
+    hh+=cardHTML(c,'simple '+(c.id===khSel?'sel ':'')+(myTurn?(okSet.has(c.id)?'ok':'no'):''),'--r:'+r+'deg;--y:'+y+'px');
   });
   $('khHand').innerHTML=hh;
   // رسالة
@@ -822,6 +915,7 @@ function renderKh(){
   if(L){
     const who=L.seat===you?'أنت':(S.players[L.seat]?S.players[L.seat].name:'');
     if(L.type==='newround') m='جولة '+S.roundNo+' — '+esc(S.players[L.seat].name)+' عنده 5 ديناري ويبدا';
+    else if(L.type==='redeal') m='🔄 إعادة التوزيع: '+esc(who)+' عنده 3 لاصات';
     else if(L.type==='pass') m=esc(who)+' قال باز';
     else m=esc(who)+' لعب '+cname(L.card)+(L.suit?' 🎉 سكر النوع -10':'')+(L.penalty?' ⚠️ نسي وان كارت +10':'');
   }
@@ -836,6 +930,8 @@ function renderKh(){
   call.style.display=showCall?'':'none'; if(!showCall) khCall=false;
   call.classList.toggle('on',khCall); call.textContent=khCall?'✅ قلت وان كارت':'☝️ وان كارت!';
   act.style.display=(myTurn&&khSel)?'':'none';
+  const aces=S.myHand.filter(c=>c.v===1).length;
+  $('khRedeal').style.display=(S.phase==='playing'&&S.plays===0&&aces>=3)?'':'none';
   hint.textContent=mustPass?'ما عندكش ورقة تتلعب، دوس باز':(myTurn?(S.myHand.length===2?'باقيلك ورقتين: دوس وان كارت قبل ما تلعب':'اختار ورقة خضراء'):'');
   updateVoiceBtn(); ensurePeers();
 }
@@ -852,6 +948,7 @@ function oneCard(seat){
 }
 function khEvent(L){
   if(L.type==='newround'){SFX.deal();dealFlag=true;return;}
+  if(L.type==='redeal'){SFX.deal();toast('🔄 '+(L.seat===S.you?'أنت':S.players[L.seat].name)+' عنده 3 لاصات وطلب إعادة التوزيع');return;}
   if(L.type==='pass'){SFX.pop();return;}
   if(L.type==='move'){
     SFX.place();
@@ -881,6 +978,7 @@ async function khPlay(){
 }
 $('khAct').onclick=khPlay;
 $('khCall').onclick=()=>{khCall=!khCall;if(khCall)SFX.pop();renderKh();};
+$('khRedeal').onclick=async()=>{const r=await api('/api/redeal');if(!r.error)khSel=null;};
 $('khPass').onclick=async()=>{if(moving)return;moving=true;const r=await api('/api/move',{pass:true});if(r.error)moving=false;};
 function showKhEnd(){
   const sm=S.summary; if(!sm) return;
