@@ -146,7 +146,8 @@ input:focus{border-color:var(--gold)}
 #sKh .seat .av{width:32px;height:32px;font-size:15px;border-width:2px}
 #sKh .seat .nm{max-width:60px}
 #sKh .seat b.tot{color:var(--gold);font-size:15px}
-#board{flex:1;display:flex;flex-direction:column;justify-content:center;gap:7px;overflow:hidden;background:radial-gradient(ellipse at center,rgba(255,255,255,.07),rgba(0,0,0,.2));border:3px solid rgba(255,213,74,.22);border-radius:22px;padding:8px 4px;box-shadow:inset 0 0 40px rgba(0,0,0,.35);min-height:0}
+#board{flex:none;display:flex;flex-direction:column;justify-content:center;gap:5px;overflow:visible;background:radial-gradient(ellipse at center,rgba(255,255,255,.07),rgba(0,0,0,.2));border:3px solid rgba(255,213,74,.22);border-radius:22px;padding:8px 4px;box-shadow:inset 0 0 40px rgba(0,0,0,.35)}
+#sKh.on{overflow-y:auto}
 #board .brow{display:flex;justify-content:center;gap:2px;direction:ltr}
 #board .slot{width:8.4vw;max-width:36px;aspect-ratio:2/3;border-radius:5px;border:1.5px dashed rgba(255,255,255,.18);position:relative;flex:none}
 #board .slot .card{position:absolute;left:0;top:0;--fs:calc(min(8.4vw,36px)/4);cursor:default;transform:none;box-shadow:0 1px 3px rgba(0,0,0,.5);border-width:1px;border-radius:.45em}
