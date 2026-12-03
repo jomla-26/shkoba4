@@ -77,8 +77,8 @@ input:focus{border-color:var(--gold)}
 #seatTop .seat{flex-direction:row;gap:10px;padding:6px 14px}
 .back{width:20px;height:30px;border-radius:4px;background:repeating-linear-gradient(45deg,#8b1d2c,#8b1d2c 4px,#b02a3d 4px,#b02a3d 8px);border:2px solid #fff;margin-inline-end:-10px;box-shadow:0 2px 4px rgba(0,0,0,.4)}
 #tableWrap{flex:1;position:relative;display:flex;min-width:0}
-#table{flex:1;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:8px;padding:12px 8px;border-radius:50% / 30%;background:radial-gradient(ellipse at center,rgba(255,255,255,.08),rgba(0,0,0,.18));border:3px solid rgba(255,213,74,.22);box-shadow:inset 0 0 40px rgba(0,0,0,.35);overflow:auto;--fs:22px;min-height:130px}
-#table.four{--fs:15px;gap:5px;padding:8px 4px;border-radius:30px}
+#table{flex:1;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:9px;padding:16px 10px;border-radius:26px;background:radial-gradient(ellipse at center,rgba(255,255,255,.08),rgba(0,0,0,.18));border:3px solid rgba(255,213,74,.22);box-shadow:inset 0 0 40px rgba(0,0,0,.35);overflow-y:auto;overflow-x:hidden;--fs:17px;min-height:130px}
+#table.four{--fs:14px;gap:5px;padding:8px 4px;border-radius:30px}
 #deck{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;align-items:center;font-size:11px;opacity:.9;pointer-events:none}
 #deck .back{width:26px;height:38px;margin:0;box-shadow:2px 2px 0 #fff4,4px 4px 0 #fff3}
 #msg,.msgbar{text-align:center;font-size:15px;font-weight:700;min-height:42px;padding:6px 10px;background:rgba(0,0,0,.32);border-radius:14px;display:flex;align-items:center;justify-content:center;transition:background .2s}
@@ -104,7 +104,7 @@ input:focus{border-color:var(--gold)}
 .card .mid svg{width:100%;height:100%}
 .card .big{font-size:2.7em;line-height:1}
 .card .pips{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.05em .1em;font-size:1.05em;line-height:1.05;width:2.3em}
-#hand .card{margin-inline:-.5em;transform-origin:50% 160%;transform:rotate(var(--r,0deg)) translateY(var(--y,0px))}
+#hand .card{margin-inline:.1em;transform-origin:50% 160%;transform:rotate(var(--r,0deg)) translateY(var(--y,0px))}
 #hand .card.sel{transform:rotate(0) translateY(-34px) scale(1.06);box-shadow:0 14px 22px rgba(0,0,0,.6),0 0 0 3px var(--gold);z-index:5}
 #hand .card.deal{animation:dealIn .45s cubic-bezier(.2,.8,.3,1) both;animation-delay:calc(var(--d,0)*110ms)}
 @keyframes dealIn{from{opacity:0;transform:translateY(-260px) rotate(-40deg) scale(.5)}}
@@ -608,7 +608,7 @@ function renderGame(){
   for(const t of S.table){
     let cls='';
     if(card){cls=picked.includes(t.id)?'pick':(optIds.has(t.id)?'opt':'dim');}
-    th+=cardHTML(t,cls);
+    th+=cardHTML(t,'simple '+cls);
   }
   $('table').innerHTML=th||'<div class="tag">الطاولة فاضية</div>';
   $('deck').innerHTML=S.deck>0?'<div class="back"></div><span>'+S.deck+'</span>':'';
@@ -616,7 +616,7 @@ function renderGame(){
   const hn=S.myHand.length; let hh='';
   S.myHand.forEach((c,i)=>{
     const mid=(hn-1)/2, r=(i-mid)*9, y=Math.abs(i-mid)*7;
-    hh+=cardHTML(c,(c.id===sel?'sel ':'')+(dealFlag?'deal':''),'--r:'+r+'deg;--y:'+y+'px;--d:'+i);
+    hh+=cardHTML(c,'simple '+(c.id===sel?'sel ':'')+(dealFlag?'deal':''),'--r:'+r+'deg;--y:'+y+'px;--d:'+i);
   });
   $('hand').innerHTML=hh; dealFlag=false;
   // شريط أنا
@@ -693,7 +693,7 @@ function anchorCenter(seat){
 function ghost(card,rect,fs){
   const g=document.createElement('div'); g.className='cghost';
   g.style.left=rect.left+'px'; g.style.top=rect.top+'px';
-  g.innerHTML=cardHTML(card,'','--rot:0deg;font-size:'+fs+'px');
+  g.innerHTML=cardHTML(card,'simple','--rot:0deg;font-size:'+fs+'px');
   document.body.appendChild(g); return g;
 }
 function playEvent(L,snap){
