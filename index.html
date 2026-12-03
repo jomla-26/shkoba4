@@ -422,29 +422,63 @@ const SFX=(()=>{
     lose(){ if(!ok())return; const t=ctx.currentTime; [392,370,349,311].forEach((f,i)=>tone(t+i*.28,f,.5,'triangle',.25)); applause(t+.2,1.2,.12); },
     emo(k){
       if(!ok())return; const t=ctx.currentTime;
-      function voice(ts,f0,f1,dur,vol,F1,F2,vib){
-        const o=ctx.createOscillator(); o.type='sawtooth'; o.frequency.setValueAtTime(f0,ts); o.frequency.linearRampToValueAtTime(f1,ts+dur);
-        if(vib){const l=ctx.createOscillator(),lg=ctx.createGain(); l.frequency.value=vib; lg.gain.value=f0*.05; l.connect(lg); lg.connect(o.frequency); l.start(ts); l.stop(ts+dur+.05);}
-        const g=ctx.createGain(); g.gain.setValueAtTime(0.0001,ts); g.gain.exponentialRampToValueAtTime(vol,ts+Math.min(.04,dur*.3)); g.gain.setValueAtTime(vol,ts+dur*.6); g.gain.exponentialRampToValueAtTime(0.0001,ts+dur);
-        [F1,F2].forEach((f,i)=>{const b=ctx.createBiquadFilter(); b.type='bandpass'; b.frequency.value=f; b.Q.value=5; const bg=ctx.createGain(); bg.gain.value=i?0.6:1; o.connect(b); b.connect(bg); bg.connect(g);});
+      const R=(x)=>x*(1+(Math.random()-.5)*.08);
+      // صوت بشري: نبرة حنجرة + 3 رنّانات + نفَس + اهتزاز طبيعي
+      function voice(ts,f0,f1,dur,vol,F1,F2,vib,F3,breath){
+        F3=F3||2700; breath=breath==null?.22:breath;
+        const o=ctx.createOscillator(); o.type='sawtooth';
+        o.frequency.setValueAtTime(f0,ts); o.frequency.linearRampToValueAtTime(f1,ts+dur);
+        const l=ctx.createOscillator(),lg=ctx.createGain(); l.frequency.value=vib||5.5; lg.gain.value=f0*(vib?.05:.012); l.connect(lg); lg.connect(o.frequency); l.start(ts); l.stop(ts+dur+.05);
+        const g=ctx.createGain(); const a=Math.min(.05,dur*.3);
+        g.gain.setValueAtTime(0.0001,ts); g.gain.exponentialRampToValueAtTime(vol,ts+a); g.gain.setValueAtTime(vol,ts+dur*.55); g.gain.exponentialRampToValueAtTime(0.0001,ts+dur);
+        [[F1,1,6],[F2,.55,8],[F3,.22,10]].forEach(x=>{const b=ctx.createBiquadFilter(); b.type='bandpass'; b.frequency.setValueAtTime(x[0],ts); b.Q.value=x[2]; const bg=ctx.createGain(); bg.gain.value=x[1]; o.connect(b); b.connect(bg); bg.connect(g);});
+        if(breath>0){const s2=ctx.createBufferSource(); s2.buffer=noise; s2.loop=true; const bf=ctx.createBiquadFilter(); bf.type='bandpass'; bf.frequency.value=F2*1.4; bf.Q.value=1.2; const bg2=ctx.createGain(); bg2.gain.value=breath; s2.connect(bf); bf.connect(bg2); bg2.connect(g); s2.start(ts); s2.stop(ts+dur+.05);}
         g.connect(master); o.start(ts); o.stop(ts+dur+.05);
       }
-      if(k==='😂'){ for(let i=0;i<6;i++){const ts=t+i*.16; voice(ts,300-i*14,250-i*14,.12,.5*(1-i*.1),800,1300); nz(ts,.1,'highpass',3500,null,1,.1);} voice(t+1.0,420,300,.25,.35,700,1500); }
-      else if(k==='😭'){ for(let i=0;i<3;i++){const ts=t+i*.6; voice(ts,560,380,.5,.45,700,1100,7); nz(ts+.5,.08,'bandpass',1500,null,1,.15);} }
-      else if(k==='😢'){ voice(t,400,190,1,.4,600,1000,5); }
-      else if(k==='😡'){ const o=ctx.createOscillator(),g=ctx.createGain(),lp=ctx.createBiquadFilter(),am=ctx.createOscillator(),ag=ctx.createGain(); o.type='sawtooth'; o.frequency.value=70; lp.type='lowpass'; lp.frequency.value=500; am.frequency.value=28; ag.gain.value=.4; g.gain.value=.5; am.connect(ag); ag.connect(g.gain); o.connect(lp); lp.connect(g); g.connect(master); g.gain.setValueAtTime(.5,t); g.gain.linearRampToValueAtTime(0.0001,t+1.1); o.start(t); am.start(t); o.stop(t+1.1); am.stop(t+1.1); nz(t+.9,.15,'bandpass',1200,null,1,.3); }
-      else if(k==='😎'){ nz(t,.05,'highpass',2500,null,1,.5); tone(t+.1,880,.35,'triangle',.25); voice(t+.25,300,230,.4,.4,500,2300); }
-      else if(k==='😱'){ voice(t,350,1000,.55,.5,900,1600,9); nz(t+.55,.15,'bandpass',2500,null,1,.2); }
+      const ha=(ts,f,vol)=>{ voice(ts,R(f),R(f)*.9,.11,vol,R(850),R(1250),0,2800,.55); nz(ts,.05,'bandpass',R(1800),null,.8,vol*.35); };
+      if(k==='😂'){ // ضحك من القلب: هَ-هَ-هَ تنزل وتسرّع ثم شهقة
+        let ts=t; for(let i=0;i<9;i++){ ha(ts,330-i*13+(i%2?10:0),.55*(1-i*.05)); ts+=.15-i*.004; }
+        nz(ts+.05,.22,'bandpass',1400,700,.9,.22); voice(ts+.3,260,360,.18,.35,700,1500,0,2800,.4);
+        for(let i=0;i<4;i++) ha(ts+.55+i*.17,300-i*14,.3);
+      }
+      else if(k==='😭'){ // بكاء: وااا مع شهقات وارتجاف
+        for(let i=0;i<3;i++){ const ts=t+i*.75;
+          voice(ts,520,400,.6,.5,500,1900,6.5,2900,.3); voice(ts,260,200,.6,.2,900,1500,6.5);
+          nz(ts+.62,.14,'bandpass',1200,2500,1.1,.28); nz(ts+.62,.14,'bandpass',900,300,1,.2); }
+      }
+      else if(k==='😢'){ // تنهيدة حزينة ثم شمّة
+        voice(t,330,180,1.1,.4,450,1000,4.5,2500,.4); nz(t,1.1,'lowpass',1800,null,.8,.05); nz(t+1.15,.12,'bandpass',2200,1000,1,.22); nz(t+1.3,.1,'bandpass',2400,1100,1,.18);
+      }
+      else if(k==='😡'){ // زمجرة ثم صرخة غاضبة
+        const o=ctx.createOscillator(),g=ctx.createGain(),lp=ctx.createBiquadFilter(),am=ctx.createOscillator(),ag=ctx.createGain(); o.type='sawtooth'; o.frequency.setValueAtTime(85,t); o.frequency.linearRampToValueAtTime(70,t+.8); lp.type='lowpass'; lp.frequency.value=650; am.frequency.value=32; ag.gain.value=.45; g.gain.value=.5; am.connect(ag); ag.connect(g.gain); o.connect(lp); lp.connect(g); g.connect(master); g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.5,t+.1); g.gain.linearRampToValueAtTime(0.0001,t+.85); o.start(t); am.start(t); o.stop(t+.9); am.stop(t+.9); nz(t,.8,'bandpass',500,null,.8,.1);
+        voice(t+.8,200,280,.4,.6,750,1100,0,2400,.35);
+      }
+      else if(k==='😎'){ // هيه... مرتاح
+        nz(t,.04,'highpass',3000,null,1,.4); voice(t+.08,150,130,.45,.5,500,1500,0,2500,.3); nz(t+.1,.25,'bandpass',1800,null,1,.1); tone(t+.55,988,.25,'triangle',.18);
+      }
+      else if(k==='😱'){ // صرخة خوف عالية
+        voice(t,480,1250,.35,.55,1000,2600,7,3300,.3); voice(t+.3,1250,1050,.6,.5,950,2500,8,3300,.3); nz(t+.9,.25,'bandpass',3000,1500,1,.25);
+      }
       else if(k==='😍'){ tone(t,1500,.12,'sine',.35,700); nz(t+.1,.07,'bandpass',2600,null,2,.35); [1047,1319,1568,2093].forEach((f,i)=>tone(t+.25+i*.09,f,.3,'sine',.12)); }
-      else if(k==='🤔'){ voice(t,170,210,.4,.5,450,800); voice(t+.5,210,150,.55,.5,450,800); }
+      else if(k==='🤔'){ // همممم (أنفية)
+        voice(t,150,185,.5,.55,300,1100,0,2200,.1); voice(t+.6,185,140,.65,.55,300,1100,0,2200,.1);
+      }
       else if(k==='⏰'){ for(let i=0;i<3;i++) tone(t+i*.14,1400,.03,'square',.18); for(let i=0;i<12;i++) tone(t+.5+i*.07,i%2?1568:1318,.06,'square',.2); }
       else if(k==='👏'){ applause(t,1.8,.6); }
-      else if(k==='👍'){ [523,659,784,1047].forEach((f,i)=>tone(t+i*.08,f,.28,'triangle',.28)); voice(t+.2,330,420,.3,.3,700,1300); }
+      else if(k==='👍'){ // هيّا برافو
+        voice(t,170,230,.18,.5,600,1300,0,2600,.2); voice(t+.2,230,200,.4,.55,800,1200,0,2600,.2); [784,1047].forEach((f,i)=>tone(t+.35+i*.1,f,.25,'triangle',.15));
+      }
       else if(k==='🔥'){ nz(t,.8,'bandpass',300,2800,.8,.6); for(let i=0;i<14;i++) nz(t+Math.random()*.9,.025,'highpass',3000,null,1,.3); }
-      else if(k==='😜'){ const o=ctx.createOscillator(),g=ctx.createGain(),am=ctx.createOscillator(),ag=ctx.createGain(); o.type='sawtooth'; o.frequency.value=110; am.frequency.value=34; ag.gain.value=.4; g.gain.value=.4; am.connect(ag); ag.connect(g.gain); o.connect(g); g.connect(master); g.gain.setValueAtTime(.4,t); g.gain.linearRampToValueAtTime(0.0001,t+.9); o.start(t); am.start(t); o.stop(t+.9); am.stop(t+.9); nz(t,.9,'bandpass',2000,null,1,.15); }
-      else if(k==='🥱'){ voice(t,450,170,1.4,.4,700,1100); nz(t,1.4,'lowpass',1500,null,1,.1); }
+      else if(k==='😜'){ // بووو لسان (فرفرة شفاه)
+        const o=ctx.createOscillator(),g=ctx.createGain(),am=ctx.createOscillator(),ag=ctx.createGain(),lp=ctx.createBiquadFilter(); o.type='sawtooth'; o.frequency.value=135; lp.type='lowpass'; lp.frequency.value=900; am.type='square'; am.frequency.value=26; ag.gain.value=.5; g.gain.value=.5; am.connect(ag); ag.connect(g.gain); o.connect(lp); lp.connect(g); g.connect(master); g.gain.setValueAtTime(.5,t); g.gain.linearRampToValueAtTime(0.0001,t+.9); o.start(t); am.start(t); o.stop(t+.9); am.stop(t+.9); nz(t,.9,'bandpass',1800,null,.8,.18);
+      }
+      else if(k==='🥱'){ // تثاؤب: آااه مفتوح ثم يقفل
+        voice(t,260,330,.7,.45,450,1000,0,2400,.5); voice(t+.65,330,150,.8,.4,800,1200,0,2400,.5); nz(t,1.5,'bandpass',900,null,.7,.08);
+      }
       else if(k==='🙏'){ [880,1320].forEach((f,i)=>tone(t+i*.05,f,1,'sine',.2)); tone(t,440,1.2,'sine',.15); }
-      else if(k==='💪'){ tone(t,200,.35,'square',.2,900); tone(t+.35,90,.2,'sine',.5,60); voice(t+.4,300,350,.3,.45,750,1250); }
+      else if(k==='💪'){ // هَووب جهد
+        nz(t,.08,'bandpass',900,null,.8,.3); voice(t+.05,140,200,.35,.6,650,1100,0,2400,.45); tone(t+.45,80,.2,'sine',.45,50);
+      }
       else { tone(t,300,.12,'sine',.3,900); }
     }
   };
