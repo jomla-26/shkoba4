@@ -77,21 +77,21 @@ input:focus{border-color:var(--gold)}
 #seatTop .seat{flex-direction:row;gap:10px;padding:6px 14px}
 .back{width:20px;height:30px;border-radius:4px;background:repeating-linear-gradient(45deg,#8b1d2c,#8b1d2c 4px,#b02a3d 4px,#b02a3d 8px);border:2px solid #fff;margin-inline-end:-10px;box-shadow:0 2px 4px rgba(0,0,0,.4)}
 #tableWrap{flex:1;position:relative;display:flex;min-width:0}
-#table{flex:1;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:8px;padding:12px 8px;border-radius:50% / 30%;background:radial-gradient(ellipse at center,rgba(255,255,255,.08),rgba(0,0,0,.18));border:3px solid rgba(255,213,74,.22);box-shadow:inset 0 0 40px rgba(0,0,0,.35);overflow:auto;--fs:17px;min-height:130px}
-#table.four{--fs:11px;gap:5px;padding:8px 4px;border-radius:30px}
+#table{flex:1;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:8px;padding:12px 8px;border-radius:50% / 30%;background:radial-gradient(ellipse at center,rgba(255,255,255,.08),rgba(0,0,0,.18));border:3px solid rgba(255,213,74,.22);box-shadow:inset 0 0 40px rgba(0,0,0,.35);overflow:auto;--fs:22px;min-height:130px}
+#table.four{--fs:15px;gap:5px;padding:8px 4px;border-radius:30px}
 #deck{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;align-items:center;font-size:11px;opacity:.9;pointer-events:none}
 #deck .back{width:26px;height:38px;margin:0;box-shadow:2px 2px 0 #fff4,4px 4px 0 #fff3}
 #msg,.msgbar{text-align:center;font-size:15px;font-weight:700;min-height:42px;padding:6px 10px;background:rgba(0,0,0,.32);border-radius:14px;display:flex;align-items:center;justify-content:center;transition:background .2s}
 #msg.mine,.msgbar.mine{background:linear-gradient(#b98500,#8a6200);box-shadow:0 0 14px rgba(255,213,74,.45)}
 .hint{font-size:13px;text-align:center;min-height:17px;opacity:.9}
-.row-act{display:flex;justify-content:center;min-height:50px}
+.row-act{display:flex;justify-content:center;min-height:46px}
 #meBar{flex-direction:row;gap:10px;align-self:center;padding:4px 12px;min-width:0}
 #meBar .info{display:flex;flex-direction:column;align-items:flex-start;font-size:12px;line-height:1.35}
 #meBar{max-width:100%;padding:3px 10px}
 #meBar .info span{font-size:11px;opacity:.9}
 #sideL .back,#sideR .back{display:none}
 #sideL .seat,#sideR .seat{min-width:58px;padding:6px 4px}
-#hand{display:flex;justify-content:center;align-items:flex-end;height:118px;--fs:17px;padding-bottom:4px}
+#hand{display:flex;justify-content:center;align-items:flex-end;height:150px;--fs:20px;padding-bottom:18px}
 
 /* ---- الورق ---- */
 .card{position:relative;font-size:var(--fs,14px);width:4em;height:6em;border-radius:.6em;background:linear-gradient(#fff,#f1ead6);color:var(--ink);border:1.5px solid #3b3b3b;font-weight:800;cursor:pointer;flex:none;overflow:hidden;box-shadow:0 .25em .6em rgba(0,0,0,.45),inset 0 0 0 .18em #fff;transition:transform .18s,box-shadow .18s,opacity .18s;transform:rotate(var(--rot,0deg))}
@@ -146,18 +146,18 @@ input:focus{border-color:var(--gold)}
 #sKh .seat .av{width:32px;height:32px;font-size:15px;border-width:2px}
 #sKh .seat .nm{max-width:60px}
 #sKh .seat b.tot{color:var(--gold);font-size:15px}
-#board{flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px;background:radial-gradient(ellipse at center,rgba(255,255,255,.07),rgba(0,0,0,.2));border:3px solid rgba(255,213,74,.22);border-radius:22px;padding:8px 4px;box-shadow:inset 0 0 40px rgba(0,0,0,.35);min-height:0}
+#board{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;background:radial-gradient(ellipse at center,rgba(255,255,255,.07),rgba(0,0,0,.2));border:3px solid rgba(255,213,74,.22);border-radius:22px;padding:8px 4px;box-shadow:inset 0 0 40px rgba(0,0,0,.35);min-height:0}
 #board .brow{display:flex;justify-content:center;gap:2px;direction:ltr}
-#board .slot{width:7.6vw;max-width:34px;aspect-ratio:2/3;border-radius:5px;border:1.5px dashed rgba(255,255,255,.18);position:relative;flex:none}
-#board .slot .card{position:absolute;left:0;top:0;--fs:calc(min(7.6vw,34px)/4);cursor:default;transform:none;box-shadow:0 1px 3px rgba(0,0,0,.5);border-width:1px;border-radius:.45em}
+#board .slot{width:8.6vw;max-width:40px;aspect-ratio:2/3;border-radius:5px;border:1.5px dashed rgba(255,255,255,.18);position:relative;flex:none}
+#board .slot .card{position:absolute;left:0;top:0;--fs:calc(min(8.6vw,40px)/4);cursor:default;transform:none;box-shadow:0 1px 3px rgba(0,0,0,.5);border-width:1px;border-radius:.45em}
 #board .slot .card .co{font-size:1.5em}
 #board .slot .card .mid{padding:1.5em .8em}
 #board .slot .card .big{font-size:3em}
 #board .slot .card .pips{font-size:1.2em;width:2.2em}
-#khHand{display:flex;justify-content:center;align-items:flex-end;height:112px;--fs:15px;padding-bottom:4px;flex:none}
+#khHand{display:flex;justify-content:center;align-items:flex-end;height:136px;--fs:16px;padding-bottom:16px;flex:none}
 #khHand .card{margin-inline:-.9em;transform-origin:50% 160%;transform:rotate(var(--r,0deg)) translateY(var(--y,0px))}
 #khHand .card.sel{transform:rotate(0) translateY(-30px) scale(1.06);box-shadow:0 14px 22px rgba(0,0,0,.6),0 0 0 3px var(--gold);z-index:5}
-#khHand .card.ok{box-shadow:0 0 0 2px #4cff9a,0 0 10px #4cff9a}
+#khHand .card.ok{transform:translateY(-10px);box-shadow:0 0 0 2px #4cff9a,0 0 10px #4cff9a}
 #khHand .card.no{opacity:.55}
 .gamepick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .gamepick .btn{padding:10px 6px;font-size:16px}
@@ -269,7 +269,7 @@ input:focus{border-color:var(--gold)}
     <button class="btn" id="khCall" style="display:none">☝️ وان كارت!</button>
   </div>
   <div id="khHand"></div>
-  <button class="btn round" id="bEmoji3" style="position:absolute;left:10px;bottom:calc(env(safe-area-inset-bottom) + 100px);width:48px;height:48px;font-size:26px">😄</button>
+  <button class="btn round" id="bEmoji3" style="position:absolute;left:10px;bottom:calc(env(safe-area-inset-bottom) + 178px);width:48px;height:48px;font-size:26px">😄</button>
 </div>
 <div id="tray"></div>
 <div id="banner"><div class="big" id="bnBig"></div><div class="sub" id="bnSub"></div></div>
@@ -545,7 +545,7 @@ function renderGame(){
   if(myTurn&&!lastTurnMine){SFX.turn();if(navigator.vibrate)try{navigator.vibrate(70);}catch(e){}}
   lastTurnMine=myTurn;
 
-  const lastPlay=S.phase==='playing'&&S.deck===0&&S.players.reduce((a,p)=>a+(p?p.hand:0),0)===1&&myTurn;
+  const lastPlay=S.phase==='playing'&&S.deck===S.n*3&&S.players.reduce((a,p)=>a+(p?p.hand:0),0)===1&&myTurn;
   const bc=$('bCall'); bc.style.display=lastPlay?'block':'none'; if(!lastPlay) callOn=false;
   bc.classList.toggle('on',callOn); bc.textContent=callOn?'✅ قلت كارطة':'📣 كارطة!';
   const act=$('act'),hint=$('hint');
@@ -751,7 +751,7 @@ function rules(g){
   '<li>الموزع يحط 4 ورقات في الطاولة ويعطي كل واحد 3. لما تخلص الأيدي يتوزع 3 جداد.</li>'+
   '<li>تلعب ورقة: لو في الطاولة ورقة بنفس الرقم لازم تاكلها. لو ما فيش، وفي ورقات مجموعهم يساوي رقمك، لازم تاكلهم. وإلا ترميها.</li>'+
   '<li><b>الشكبة:</b> لو أكلت كل الطاولة تاخذ نقاط بقيمة الورقة اللي لعبتها (مثلا لعبت 7 وأكلت 5+2 = 7 نقاط). ما تنحسبش على أول ورقة تتلعب في كل توزيع، ولا على آخر ورقة في الجولة.</li>'+
-  '<li><b>كارطة:</b> اللي يلعب آخر ورقة في الجولة لازم يدوس زر "كارطة". لو نسي ما ياخذ إلا شكاياته وباقي نقاط الجولة تروح للخصم.</li>'+
+  '<li><b>كارطة:</b> اللي يلعب الورقة اللي بعدها يتوزع التوزيع الأخير لازم يدوس زر "كارطة" قبل ما يلعبها. لو نسي ما ياخذ إلا شكاياته وباقي نقاط الجولة تروح للخصم.</li>'+
   '<li>في الآخر الورق اللي باقي في الطاولة ياخذه آخر واحد أكل.</li>'+
   '<li><b>النقاط:</b> الكارطة (أكثر ورق، ولو 20-20 ما تنحسبش)، الدنانير (أكثر ♦، ولو 5-5 ما تنحسبش)، الحية (سبعة ♦) لمن أخذها، والبرمبلة (أكثر السبعات، ولو تعادلوا أكثر الستات، ولو تعادلوا برضو ما تنحسبش).</li>'+
   '<li><b>الديناري:</b> 8 ديناري = +10 نقاط. 9 ديناري = الجولة ما تنحسبش ونقاط الخصم تتصفر، ولو جبتها مرة تانية تربح. 10 ديناري = تربح طول.</li>'+
@@ -813,7 +813,7 @@ function renderKh(){
   if(!S.myHand.some(c=>c.id===khSel)||!myTurn) khSel=null;
   const hn=S.myHand.length; let hh='';
   S.myHand.forEach((c,i)=>{
-    const mid=(hn-1)/2,r=(i-mid)*(hn>8?5:7),y=Math.abs(i-mid)*(hn>8?4:6);
+    const r=0,y=0;
     hh+=cardHTML(c,(c.id===khSel?'sel ':'')+(myTurn?(okSet.has(c.id)?'ok':'no'):''),'--r:'+r+'deg;--y:'+y+'px');
   });
   $('khHand').innerHTML=hh;

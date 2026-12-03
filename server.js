@@ -289,7 +289,7 @@ function scheduleBot(room) {
 function doMove(room, seat, cardId, option, call) {
   const R = room.R;
   const res = applyMove(R, room.n, seat, cardId, option);
-  if (R.over && !call && !(room.players[seat] && room.players[seat].bot)) R.noCarta = seat % 2;
+  if (res.dealt && R.deck.length === 0 && !call && !(room.players[seat] && room.players[seat].bot)) R.noCarta = seat % 2;
   room.last = { type: 'move', seat: seat, card: res.card, captured: res.captured, shkoba: res.shkoba, pts: res.shkPts || 0, dealt: !!res.dealt, n: ++room.evN };
   if (R.over) endRound(room);
   broadcast(room);
