@@ -124,6 +124,9 @@ input:focus{border-color:var(--gold)}
 .emo{position:fixed;z-index:25;pointer-events:none;font-size:52px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
 #resume{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;background:rgba(10,30,22,.97);border:2px solid var(--gold);border-radius:18px;padding:18px 24px;text-align:center;font-size:18px;font-weight:800;box-shadow:0 10px 40px rgba(0,0,0,.7);gap:12px;flex-direction:column}
 #tmr{display:none;position:fixed;right:12px;top:calc(env(safe-area-inset-top) + 70px);z-index:20;background:#c62828;color:#fff;font-weight:800;border-radius:20px;padding:4px 12px;font-size:16px}
+.frow{display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.08)}
+.frow .dot{width:10px;height:10px;border-radius:50%;background:#777;flex:none}.frow .dot.on{background:#4cff9a;box-shadow:0 0 6px #4cff9a}
+.frow .fn{flex:1;font-weight:700}.frow .btn{padding:5px 10px;font-size:13px}
 #tray{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom) + 150px);z-index:12;display:none;grid-template-columns:repeat(4,1fr);gap:6px;background:rgba(10,30,22,.96);border:1px solid rgba(255,255,255,.15);padding:10px;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
 #tray button{font-size:30px;background:rgba(255,255,255,.08);border:0;border-radius:12px;padding:6px 8px;cursor:pointer}
 #tray button:active{transform:scale(.9)}
@@ -246,6 +249,13 @@ input:focus{border-color:var(--gold)}
     <input id="inCode" placeholder="الكود" maxlength="4" style="direction:ltr;text-transform:uppercase;letter-spacing:8px">
     <button class="btn" id="bJoin">ادخل الغرفة</button>
   </div>
+  <div class="panel" id="friendsPanel">
+    <div class="gtitle">👥 أصدقائي</div>
+    <div style="text-align:center;font-size:13px;opacity:.85">كودي (ابعته لصاحبك باش يضيفك)</div>
+    <div class="code" id="myCode" style="font-size:30px;letter-spacing:6px">------</div>
+    <div class="row" style="gap:6px"><input id="inFriend" placeholder="كود صاحبك" maxlength="6" style="direction:ltr;text-transform:uppercase;letter-spacing:4px;flex:1"><button class="btn" id="bAddFriend">➕ زيد</button></div>
+    <div id="friendList"></div>
+  </div>
   <div class="row"><button class="btn ghost" id="bRules1">قواعد الشكوبة</button><button class="btn ghost" id="bRules1k">قواعد خمسات</button></div>
 </div>
 
@@ -257,6 +267,7 @@ input:focus{border-color:var(--gold)}
     <button class="btn ghost" id="bShare">انسخ رابط الدعوة</button>
   </div>
   <div class="panel" id="wSeats" style="flex:1;overflow:auto"></div>
+  <div class="panel" id="wFriends" style="padding:8px"></div>
   <div class="row">
     <button class="btn" id="bBot">🤖 زيد كمبيوتر</button>
     <button class="btn" id="bUnbot">شيل كمبيوتر</button>
@@ -542,7 +553,7 @@ async function api(path,body){
 }
 function saveSess(){try{localStorage.setItem('shk_sess',JSON.stringify(sess));}catch(e){}}
 function clearSess(){try{localStorage.removeItem('shk_sess');}catch(e){} sess=null;}
-function myName(){const v=$('inName').value.trim();try{localStorage.setItem('shk_name',v);}catch(e){}return v;}
+function myName(){const v=$('inName').value.trim();try{localStorage.setItem('shk_name',v);}catch(e){} try{openPresence();}catch(e){} return v;}
 
 function snapshot(){
   const snap={table:{},hand:{}};
@@ -631,6 +642,7 @@ function onState(snap){
   else closeModal();
 }
 function renderWait(){
+  try{refreshFriends();}catch(e){}
   $('wCode').textContent=S.code;
   let h='';
   for(let i=0;i<S.n;i++){
@@ -842,6 +854,60 @@ function showEmoji(seat,e){
   const a=el.animate([{transform:'scale(.2) rotate(-10deg)',opacity:0},{transform:'scale(1.25) rotate(4deg)',opacity:1,offset:.12},{transform:'scale(1)',opacity:1,offset:.22},{transform:'scale(1)',opacity:1,offset:.82},{transform:'scale(.9) translateY(-50px)',opacity:0}],{duration:2800,easing:'ease-out',fill:'forwards'});
   a.onfinish=()=>el.remove();
 }
+
+
+// ================== الأصدقاء والدعوات ==================
+function myUid(){let u=''; try{u=localStorage.getItem('shk_uid')||'';}catch(e){} if(!/^[A-Z0-9]{6}$/.test(u)){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';u='';for(let i=0;i<6;i++)u+=A[Math.floor(Math.random()*A.length)];try{localStorage.setItem('shk_uid',u);}catch(e){}} return u;}
+const UID=myUid();
+let friends=[]; try{friends=JSON.parse(localStorage.getItem('shk_friends')||'[]');}catch(e){}
+let fstat={},pres=null,presName='';
+function saveFriends(){try{localStorage.setItem('shk_friends',JSON.stringify(friends));}catch(e){}}
+function openPresence(){
+  const nm=($('inName').value||'').trim()||'لاعب';
+  if(pres&&presName===nm) return; presName=nm;
+  if(pres) pres.close();
+  pres=new EventSource('/presence?code='+UID+'&name='+encodeURIComponent(nm));
+  pres.addEventListener('invite',e=>{
+    const d=JSON.parse(e.data);
+    if(sess){toast('📨 '+d.fromName+' يدعوك لـ'+d.game+' (كود '+d.room+')');return;}
+    SFX.turn(); if(navigator.vibrate)try{navigator.vibrate([150,80,150]);}catch(x){}
+    openModal('<h2>📨 دعوة</h2><p style="font-size:17px;line-height:1.7"><b>'+esc(d.fromName)+'</b> يدعوك تلعب <b>'+esc(d.game)+'</b></p><div class="row-act"><button class="btn main" id="invYes">✅ انضمام</button><button class="btn" id="invNo">رفض</button></div>');
+    $('invNo').onclick=closeModal;
+    $('invYes').onclick=()=>{closeModal();$('inCode').value=d.room;joinRoom();};
+  });
+}
+async function refreshFriends(){
+  if(!friends.length){fstat={};renderFriends();return;}
+  try{fstat=await (await fetch('/api/friends/status',{method:'POST',body:JSON.stringify({codes:friends.map(f=>f.code)})})).json();}catch(e){}
+  friends.forEach(f=>{const s=fstat[f.code]; if(s&&s.known&&s.name) f.name=s.name;}); saveFriends();
+  renderFriends();
+}
+function renderFriends(){
+  $('myCode').textContent=UID;
+  const rows=friends.map(f=>{const on=fstat[f.code]&&fstat[f.code].online;return '<div class="frow"><span class="dot'+(on?' on':'')+'"></span><span class="fn">'+esc(f.name)+'</span><span style="font-size:12px;opacity:.7">'+(on?'متصل':'غير متصل')+'</span><button class="btn" data-del="'+f.code+'">🗑</button></div>';}).join('');
+  $('friendList').innerHTML=rows||'<div style="text-align:center;font-size:13px;opacity:.7;padding:6px">ما زدتش أصدقاء</div>';
+  const on=friends.filter(f=>fstat[f.code]&&fstat[f.code].online);
+  const full=S&&S.players&&S.players.every(p=>p);
+  $('wFriends').style.display=(S&&S.phase==='lobby')?'':'none';
+  $('wFriends').innerHTML='<div class="gtitle" style="margin:0 0 4px">📨 ادعُ صديق</div>'+(on.length&&!full?on.map(f=>'<div class="frow"><span class="dot on"></span><span class="fn">'+esc(f.name)+'</span><button class="btn main" data-inv="'+f.code+'">ابعت دعوة</button></div>').join(''):'<div style="text-align:center;font-size:13px;opacity:.7">'+(friends.length?(full?'الغرفة مليانة':'ما فيش أصدقاء متصلين توا'):'زيد أصدقاء من الشاشة الرئيسية')+'</div>');
+}
+$('bAddFriend').onclick=async()=>{
+  const code=$('inFriend').value.trim().toUpperCase();
+  if(code.length!==6){toast('الكود 6 حروف');return;}
+  if(code===UID){toast('هذا كودك إنت 😄');return;}
+  if(friends.some(f=>f.code===code)){toast('موجود من قبل');return;}
+  const r=await (await fetch('/api/friends/status',{method:'POST',body:JSON.stringify({codes:[code]})})).json();
+  if(!r[code]||!r[code].known){toast('الكود غلط، أو صاحبك ما فتحش اللعبة');return;}
+  friends.push({code:code,name:r[code].name}); saveFriends(); $('inFriend').value=''; toast('تزاد ✅ '+r[code].name); refreshFriends();
+};
+$('friendList').addEventListener('click',e=>{const b=e.target.closest('[data-del]'); if(!b) return; friends=friends.filter(f=>f.code!==b.dataset.del); saveFriends(); refreshFriends();});
+$('wFriends').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-inv]'); if(!b||!S) return;
+  const r=await (await fetch('/api/invite',{method:'POST',body:JSON.stringify({from:UID,to:b.dataset.inv,room:S.code})})).json();
+  toast(r.error?r.error:'📨 اتبعتت الدعوة'); if(!r.error) b.textContent='✅ اتبعتت';
+});
+$('inName').addEventListener('change',openPresence);
+openPresence(); refreshFriends(); setInterval(()=>{if($('sLobby').classList.contains('on')||$('sWait').classList.contains('on')) refreshFriends();},12000);
 
 // ================== نهاية الجولة ==================
 const ROWL={cards:'الكارطة (أكثر ورق)',dinari:'الدنانير (أكثر ♦)',haya:'الحية (سبعة ♦)',sevens:'البرمبلة (أكثر السبعات)',sixes:'البرمبلة (أكثر الستات)',shkoba:'الشكبات (بقيمة الورقة)'};
@@ -1193,7 +1259,7 @@ if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catc
 
 // ================== البداية ==================
 (function init(){
-  try{$('inName').value=localStorage.getItem('shk_name')||'';}catch(e){}
+  try{$('inName').value=localStorage.getItem('shk_name')||'';}catch(e){} try{openPresence();}catch(e){}
   const r=new URLSearchParams(location.search).get('r');
   if(r) $('inCode').value=r.toUpperCase();
   let saved=null; try{saved=JSON.parse(localStorage.getItem('shk_sess')||'null');}catch(e){}

@@ -510,6 +510,12 @@ function getRoomPlayer(b) {
   return { room: room, seat: seat };
 }
 
+// ===== الأصدقاء والدعوات =====
+const users = new Map(); // code -> { name, clients:Set, seen }
+function cleanCode(c) { return String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); }
+function userOnline(u) { return !!(u && u.clients.size); }
+function sendUser(u, event, data) { for (const r of u.clients) send(r, event, data); }
+
 async function handleApi(req, res, pathname) {
   let b = {};
   if (req.method === 'POST') {
@@ -538,6 +544,23 @@ async function handleApi(req, res, pathname) {
     room.players[seat] = { pid: pid, name: cleanName(b.name, 'لاعب ' + (seat + 1)), bot: false, connected: false, voice: false };
     broadcast(room);
     return json(res, 200, { room: room.code, pid: pid });
+  }
+  if (pathname === '/api/friends/status') {
+    const out = {};
+    for (const c of (Array.isArray(b.codes) ? b.codes : []).slice(0, 50)) {
+      const code = cleanCode(c), u = users.get(code);
+      out[code] = u ? { known: true, name: u.name, online: userOnline(u) } : { known: false, online: false };
+    }
+    return json(res, 200, out);
+  }
+  if (pathname === '/api/invite') {
+    const from = users.get(cleanCode(b.from)), to = users.get(cleanCode(b.to));
+    const room = rooms.get(String(b.room || '').toUpperCase());
+    if (!from || !room) return json(res, 400, { error: 'الغرفة مش موجودة' });
+    if (!to || !userOnline(to)) return json(res, 400, { error: 'صاحبك مش متصل توا' });
+    if (room.phase !== 'lobby' || room.players.every(p => p)) return json(res, 400, { error: 'الغرفة مليانة أو بدات' });
+    sendUser(to, 'invite', { fromName: from.name, room: room.code, game: room.game === 'kh' ? 'خمسات' : 'شكوبة', n: room.n });
+    return json(res, 200, { ok: true });
   }
   const g = getRoomPlayer(b);
   if (g.err) return json(res, 404, { error: g.err });
@@ -659,6 +682,19 @@ async function handleApi(req, res, pathname) {
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
   const pathname = u.pathname;
+  if (pathname === '/presence') {
+    const code = cleanCode(u.searchParams.get('code'));
+    if (code.length !== 6) { res.writeHead(400); return res.end('no'); }
+    const name = cleanName(u.searchParams.get('name'), 'لاعب');
+    let usr = users.get(code);
+    if (!usr) { if (users.size > 5000) users.clear(); usr = { name: name, clients: new Set() }; users.set(code, usr); }
+    usr.name = name; usr.clients.add(res);
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', 'Connection': 'keep-alive', 'X-Accel-Buffering': 'no' });
+    res.write('retry: 3000\n\n');
+    const hb = setInterval(() => { try { res.write(': hb\n\n'); } catch (e) { /* x */ } }, 25000);
+    req.on('close', () => { clearInterval(hb); usr.clients.delete(res); });
+    return;
+  }
   if (pathname === '/events') {
     const room = rooms.get(String(u.searchParams.get('room') || '').toUpperCase());
     const pid = u.searchParams.get('pid');
