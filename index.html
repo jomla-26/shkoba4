@@ -178,6 +178,8 @@ input:focus{border-color:var(--gold)}
 #khHand .card{margin-inline:0;transform:none}
 #khHand .card.ok{transform:translateY(-6px)}
 #khHand .card.sel{transform:translateY(-14px) scale(1.05)}
+@keyframes alarm{50%{transform:scale(1.06);box-shadow:0 0 18px #ff5252}}
+#khRedeal.alarm{animation:alarm .8s infinite}
 #khRedeal{display:none;background:linear-gradient(#e53935,#a51d1d);box-shadow:0 3px 0 #6d1010;font-size:15px;padding:10px 12px}
 
 .chb svg{width:100%;height:100%;display:block}
@@ -527,7 +529,7 @@ function getOptions(card,table){
 }
 
 // ================== الاتصال ==================
-let callOn=false,S=null,sess=null,es=null,sel=null,picked=[],moving=false,lastTurnMine=false,lastN=null,dealFlag=false,ice=[{urls:'stun:stun.l.google.com:19302'}];
+let khAlertRound=-1,callOn=false,S=null,sess=null,es=null,sel=null,picked=[],moving=false,lastTurnMine=false,lastN=null,dealFlag=false,ice=[{urls:'stun:stun.l.google.com:19302'}];
 async function api(path,body){
   try{
     const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({room:sess&&sess.room,pid:sess&&sess.pid},body||{}))});
@@ -979,7 +981,12 @@ function renderKh(){
   call.classList.toggle('on',khCall); call.textContent=khCall?'✅ قلت وان كارت':'☝️ وان كارت!';
   act.style.display=(myTurn&&khSel)?'':'none';
   const aces=S.myHand.filter(c=>c.v===1).length;
-  $('khRedeal').style.display=(S.phase==='playing'&&S.plays===0&&aces>=3)?'':'none';
+  const canRd=S.phase==='playing'&&S.plays===0&&aces>=3;
+  $('khRedeal').style.display=canRd?'block':'none';
+  $('khRedeal').classList.toggle('alarm',canRd);
+  if(canRd&&khAlertRound!==S.roundNo){khAlertRound=S.roundNo;SFX.emo('⏰');if(navigator.vibrate)try{navigator.vibrate([200,100,200]);}catch(e){}
+    openModal('<h2>⚠️ إنذار!</h2><p style="font-size:17px;line-height:1.7">جاك <b>3 لاصات</b>.<br>تقدر تطلب إعادة توزيع الورق قبل ما تنزل 5 ديناري.<br>لو نزلت 5 ديناري ما عادش تقدر.</p><div class="row-act"><button class="btn main" id="rdYes">🔄 إعادة الورق</button><button class="btn" id="rdNo">نكمل</button></div>');
+    $('rdYes').onclick=async()=>{closeModal();const r=await api('/api/redeal');if(!r.error)khSel=null;};$('rdNo').onclick=closeModal;}
   hint.textContent=mustPass?'ما عندكش ورقة تتلعب، دوس باز':(myTurn?(S.myHand.length===2?'باقيلك ورقتين: دوس وان كارت قبل ما تلعب':'اختار ورقة خضراء'):'');
   updateVoiceBtn(); ensurePeers();
 }
