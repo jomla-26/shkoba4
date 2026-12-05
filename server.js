@@ -281,11 +281,21 @@ function scheduleBot(room) {
     const q = room.players[seat];
     if (!q || !q.bot) return;
     if (room.game === 'kh') { if (room.R.plays === 0 && khAces(room.R, seat) >= 3) { khRedeal(room, seat); return; } const c = khAi(room.R, seat); khDoMove(room, seat, c ? c.id : null, true, !c); return; }
+    if (shFresh(room) && shAces(room.R, seat) >= 3) { shRedeal(room, seat); return; }
     const m = aiChoose(room.R, seat);
     doMove(room, seat, m.cardId, m.option);
   }, process.env.FAST ? 2 : 1100 + Math.random() * 600);
 }
 
+function shAces(R, seat) { return R.hands[seat].filter(c => c.v === 1).length; }
+function shFresh(room) { const R = room.R; return room.phase === 'playing' && R.playsInDeal === 0 && R.deck.length === 40 - 4 - 3 * room.n && !R.over; }
+function shRedeal(room, seat) {
+  const dealer = room.R.dealer;
+  room.R = newRound(room.n, dealer);
+  room.last = { type: 'redeal', seat: seat, n: ++room.evN };
+  broadcast(room);
+  scheduleBot(room);
+}
 function doMove(room, seat, cardId, option, call) {
   const R = room.R;
   const res = applyMove(R, room.n, seat, cardId, option);
@@ -548,6 +558,12 @@ async function handleApi(req, res, pathname) {
     if (room.phase !== 'lobby' && room.phase !== 'over') return json(res, 400, { error: 'اللعبة شغالة' });
     if (room.players.some(p => !p)) return json(res, 400, { error: 'لسه ناقص لاعبين' });
     startGame(room);
+    return json(res, 200, { ok: true });
+  }
+  if (pathname === '/api/redeal' && room.game !== 'kh') {
+    if (!shFresh(room)) return json(res, 400, { error: 'فات الوقت، الورق اتلعب' });
+    if (shAces(room.R, seat) < 3) return json(res, 400, { error: 'لازم يكون عندك 3 آصات' });
+    shRedeal(room, seat);
     return json(res, 200, { ok: true });
   }
   if (pathname === '/api/redeal' && room.game === 'kh') {

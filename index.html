@@ -291,6 +291,7 @@ input:focus{border-color:var(--gold)}
   <div class="hint" id="hint"></div>
   <div class="row-act"><button class="btn main" id="act" style="display:none">العب</button></div>
   <button class="btn" id="bCall">📣 كارطة!</button>
+  <button class="btn" id="bRedeal" style="display:none;background:linear-gradient(#e53935,#a51d1d);box-shadow:0 3px 0 #6d1010">🔄 عندي 3 آصات: إعادة التوزيع</button>
   <div class="seat" id="meBar"></div>
   <div id="hand"></div>
   <button class="btn round" id="bEmoji" data-ch="1"></button>
@@ -605,7 +606,7 @@ function onState(snap){
   if(S.game==='kh') return onKh(snap);
   const L=S.last; let ev=null;
   if(L&&L.n!==undefined){ if(lastN===null) lastN=L.n; else if(L.n>lastN){lastN=L.n;ev=L;} }
-  if(ev&&(ev.type==='newround'||ev.dealt)) dealFlag=true;
+  if(ev&&(ev.type==='newround'||ev.type==='redeal'||ev.dealt)) dealFlag=true;
   show('sGame'); renderGame();
   if(ev) playEvent(ev,snap);
   if(S.phase==='roundEnd'||S.phase==='over'){ setTimeout(()=>{ if(S&&(S.phase==='roundEnd'||S.phase==='over')) showEnd(); },ev&&ev.captured&&ev.captured.length?1300:300); }
@@ -676,6 +677,7 @@ function renderGame(){
   let m=''; const L=S.last;
   if(L){
     if(L.type==='newround') m='جولة '+S.roundNo+' — '+esc(S.players[L.seat].name)+' يوزع';
+    else if(L.type==='redeal') m='🔄 '+esc(L.seat===you?'أنت':S.players[L.seat].name)+' عنده 3 آصات — اتعاد التوزيع';
     else{
       const who=L.seat===you?'أنت':S.players[L.seat].name;
       m=esc(who)+' لعب '+cname(L.card)+(L.captured.length?' وأكل '+L.captured.map(cname).join(' + '):' ورماها')+(L.shkoba?' 🎉 شكبة +'+L.pts:'');
@@ -689,6 +691,8 @@ function renderGame(){
   const lastPlay=S.phase==='playing'&&S.deck===S.n*3&&S.players.reduce((a,p)=>a+(p?p.hand:0),0)===1&&myTurn;
   const bc=$('bCall'); bc.style.display=lastPlay?'block':'none'; if(!lastPlay) callOn=false;
   bc.classList.toggle('on',callOn); bc.textContent=callOn?'✅ قلت كارطة':'📣 كارطة!';
+  const rd=S.phase==='playing'&&S.playsInDeal===0&&S.deck===40-4-3*S.n&&S.myHand.filter(x=>x.v===1).length>=3;
+  $('bRedeal').style.display=rd?'block':'none';
   const act=$('act'),hint=$('hint');
   if(card&&myTurn){
     act.style.display='';
@@ -729,6 +733,7 @@ $('table').addEventListener('click',e=>{
   renderGame();
 });
 $('act').onclick=doAction;
+$('bRedeal').onclick=async()=>{await api('/api/redeal');};
 $('bCall').onclick=()=>{callOn=!callOn;if(callOn)SFX.pop();renderGame();};
 
 // ================== الحركات والمؤثرات ==================
@@ -745,6 +750,7 @@ function ghost(card,rect,fs){
 }
 function playEvent(L,snap){
   if(L.type==='newround'){SFX.deal();return;}
+  if(L.type==='redeal'){SFX.deal();toast('⚠️ إنذار: '+(L.seat===S.you?'أنت':S.players[L.seat].name)+' عنده 3 آصات وطلب إعادة التوزيع');return;}
   if(L.type!=='move') return;
   const card=L.card, mine=L.seat===S.you;
   const tableEl=$('table'), tr=tableEl.getBoundingClientRect();
