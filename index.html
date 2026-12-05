@@ -122,6 +122,8 @@ input:focus{border-color:var(--gold)}
 @keyframes bn{0%{transform:scale(.2) rotate(-8deg);opacity:0}18%{transform:scale(1.25) rotate(3deg);opacity:1}30%{transform:scale(1)}80%{opacity:1}100%{transform:scale(1.1) translateY(-30px);opacity:0}}
 #confetti{position:fixed;inset:0;z-index:19;pointer-events:none;width:100%;height:100%}
 .emo{position:fixed;z-index:25;pointer-events:none;font-size:52px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
+#resume{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;background:rgba(10,30,22,.97);border:2px solid var(--gold);border-radius:18px;padding:18px 24px;text-align:center;font-size:18px;font-weight:800;box-shadow:0 10px 40px rgba(0,0,0,.7);gap:12px;flex-direction:column}
+#tmr{display:none;position:fixed;right:12px;top:calc(env(safe-area-inset-top) + 70px);z-index:20;background:#c62828;color:#fff;font-weight:800;border-radius:20px;padding:4px 12px;font-size:16px}
 #tray{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom) + 150px);z-index:12;display:none;grid-template-columns:repeat(4,1fr);gap:6px;background:rgba(10,30,22,.96);border:1px solid rgba(255,255,255,.15);padding:10px;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
 #tray button{font-size:30px;background:rgba(255,255,255,.08);border:0;border-radius:12px;padding:6px 8px;cursor:pointer}
 #tray button:active{transform:scale(.9)}
@@ -322,6 +324,8 @@ input:focus{border-color:var(--gold)}
   <button class="btn round" id="bEmoji3" style="position:absolute;left:10px;bottom:calc(env(safe-area-inset-bottom) + 215px);width:48px;height:48px;font-size:26px" data-ch="1"></button>
 </div>
 <div id="tray"></div>
+<div id="resume"><div>⏸️ الكمبيوتر لعب بدالك</div><button class="btn main" id="bResume">▶️ استمر</button></div>
+<div id="tmr"></div>
 <div id="banner"><div class="big" id="bnBig"></div><div class="sub" id="bnSub"></div></div>
 <canvas id="confetti"></canvas>
 <div id="modal"><div class="box" id="box"></div></div>
@@ -601,8 +605,21 @@ function avatar(p,cls){
   const col=COLORS[p.seat%COLORS.length];
   return '<div class="av '+(cls||'')+'" style="--c:'+col+'">'+esc((p.name||'?').trim().charAt(0).toUpperCase())+'</div>';
 }
+let tmrKey='',tmrAt=0;
+function turnWatch(){
+  const me=S&&S.players[S.you], on=S&&S.phase==='playing'&&me;
+  $('resume').style.display=(on&&me.auto)?'flex':'none';
+  const key=on?(S.turn+':'+(S.last?S.last.n:0)):'';
+  if(key!==tmrKey){tmrKey=key;tmrAt=Date.now();}
+  const mine=on&&S.turn===S.you&&!me.auto;
+  const left=Math.ceil(10-(Date.now()-tmrAt)/1000);
+  const t=$('tmr'); if(mine&&left<=5&&left>0){t.style.display='block';t.textContent='⏱ '+left;} else t.style.display='none';
+}
+setInterval(turnWatch,300);
+$('bResume').onclick=async()=>{await api('/api/resume');$('resume').style.display='none';};
 function onState(snap){
   if(!S) return;
+  turnWatch();
   if(S.phase==='lobby'){lastN=null;renderWait();show('sWait');closeModal();return;}
   if(S.game==='kh') return onKh(snap);
   const L=S.last; let ev=null;

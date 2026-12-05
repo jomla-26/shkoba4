@@ -200,7 +200,7 @@ function view(room, pid) {
   return {
     code: room.code, n: room.n, phase: room.phase, you: seat, isHost: room.hostPid === pid,
     players: room.players.map((p, i) => p ? {
-      seat: i, name: p.name, bot: p.bot, connected: p.bot || p.connected, voice: !!p.voice,
+      seat: i, name: p.name, bot: p.bot, auto: !!p.auto, connected: p.bot || p.connected, voice: !!p.voice,
       hand: R ? R.hands[i].length : 0
     } : null),
     target: G ? G.target : (room.n === 4 ? 61 : 31),
@@ -269,17 +269,33 @@ function startRound(room) {
   scheduleBot(room);
 }
 
+const TURN_MS = +process.env.TURN_MS || 10000;
 function scheduleBot(room) {
   if (room.botTimer) { clearTimeout(room.botTimer); room.botTimer = null; }
+  if (room.turnTimer) { clearTimeout(room.turnTimer); room.turnTimer = null; }
+  room.deadline = 0;
   if (room.phase !== 'playing') return;
-  const p = room.players[room.R.turn];
-  if (!p || !p.bot) return;
+  const turnSeat = room.R.turn;
+  const p = room.players[turnSeat];
+  if (!p) return;
+  if (!p.bot && !p.auto) {
+    room.deadline = Date.now() + TURN_MS;
+    room.turnTimer = setTimeout(() => {
+      room.turnTimer = null;
+      const q = room.players[turnSeat];
+      if (room.phase !== 'playing' || room.R.turn !== turnSeat || !q || q.bot || q.auto) return;
+      q.auto = true;
+      broadcast(room);
+      scheduleBot(room);
+    }, TURN_MS);
+    return;
+  }
   room.botTimer = setTimeout(() => {
     room.botTimer = null;
     if (room.phase !== 'playing') return;
     const seat = room.R.turn;
     const q = room.players[seat];
-    if (!q || !q.bot) return;
+    if (!q || !(q.bot || q.auto)) return;
     if (room.game === 'kh') { if (room.R.plays === 0 && khAces(room.R, seat) >= 3) { khRedeal(room, seat); return; } const c = khAi(room.R, seat); khDoMove(room, seat, c ? c.id : null, true, !c); return; }
     const m = aiChoose(room.R, seat);
     doMove(room, seat, m.cardId, m.option);
@@ -289,7 +305,7 @@ function scheduleBot(room) {
 function doMove(room, seat, cardId, option, call) {
   const R = room.R;
   const res = applyMove(R, room.n, seat, cardId, option);
-  if (res.dealt && R.deck.length === 0 && !call && !(room.players[seat] && room.players[seat].bot)) R.noCarta = seat % 2;
+  if (res.dealt && R.deck.length === 0 && !call && !(room.players[seat] && (room.players[seat].bot || room.players[seat].auto))) R.noCarta = seat % 2;
   room.last = { type: 'move', seat: seat, card: res.card, captured: res.captured, shkoba: res.shkoba, pts: res.shkPts || 0, dealt: !!res.dealt, n: ++room.evN };
   if (R.over) endRound(room);
   broadcast(room);
@@ -462,7 +478,7 @@ function khView(room, pid) {
   const seat = findSeat(room, pid), R = room.R, G = room.G;
   return {
     game: 'kh', code: room.code, n: room.n, phase: room.phase, you: seat, isHost: room.hostPid === pid,
-    players: room.players.map((p, i) => p ? { seat: i, name: p.name, bot: p.bot, connected: p.bot || p.connected, voice: !!p.voice, hand: R ? R.hands[i].length : 0 } : null),
+    players: room.players.map((p, i) => p ? { seat: i, name: p.name, bot: p.bot, auto: !!p.auto, connected: p.bot || p.connected, voice: !!p.voice, hand: R ? R.hands[i].length : 0 } : null),
     target: 200, total: G ? G.total : [], roundNo: G ? G.roundNo : 0,
     turn: R ? R.turn : -1, board: R ? R.board : null,
     myHand: (R && seat >= 0) ? R.hands[seat] : [],
@@ -550,6 +566,11 @@ async function handleApi(req, res, pathname) {
     startGame(room);
     return json(res, 200, { ok: true });
   }
+  if (pathname === '/api/resume') {
+    const me = room.players[seat];
+    if (me && me.auto) { me.auto = false; broadcast(room); scheduleBot(room); }
+    return json(res, 200, { ok: true });
+  }
   if (pathname === '/api/redeal' && room.game === 'kh') {
     if (room.phase !== 'playing' || room.R.plays !== 0) return json(res, 400, { error: 'فات الوقت، 5 ديناري اتلعبت' });
     if (khAces(room.R, seat) < 3) return json(res, 400, { error: 'لازم يكون عندك 3 لاصات' });
@@ -620,7 +641,7 @@ async function handleApi(req, res, pathname) {
       if (c) { try { c.end(); } catch (e) { /* x */ } room.clients.delete(b.pid); }
       const humans = room.players.filter(p => p && !p.bot);
       if (!humans.length) {
-        if (room.botTimer) clearTimeout(room.botTimer);
+        if (room.botTimer) clearTimeout(room.botTimer); if (room.turnTimer) clearTimeout(room.turnTimer);
         rooms.delete(room.code);
       } else {
         if (room.hostPid === b.pid) room.hostPid = humans[0].pid;
