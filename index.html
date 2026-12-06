@@ -623,8 +623,8 @@ function turnWatch(){
   const key=on?(S.turn+':'+(S.last?S.last.n:0)):'';
   if(key!==tmrKey){tmrKey=key;tmrAt=Date.now();}
   const mine=on&&S.turn===S.you&&!me.auto;
-  const left=Math.ceil(10-(Date.now()-tmrAt)/1000);
-  const t=$('tmr'); if(mine&&left<=5&&left>0){t.style.display='block';t.textContent='⏱ '+left;} else t.style.display='none';
+  const left=Math.ceil(40-(Date.now()-tmrAt)/1000);
+  const t=$('tmr'); if(mine&&left<=10&&left>0){t.style.display='block';t.textContent='⏱ '+left;} else t.style.display='none';
 }
 setInterval(turnWatch,300);
 $('bResume').onclick=async()=>{await api('/api/resume');$('resume').style.display='none';};

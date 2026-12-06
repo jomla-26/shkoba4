@@ -269,7 +269,7 @@ function startRound(room) {
   scheduleBot(room);
 }
 
-const TURN_MS = +process.env.TURN_MS || 10000;
+const TURN_MS = +process.env.TURN_MS || 40000;
 function scheduleBot(room) {
   if (room.botTimer) { clearTimeout(room.botTimer); room.botTimer = null; }
   if (room.turnTimer) { clearTimeout(room.turnTimer); room.turnTimer = null; }
