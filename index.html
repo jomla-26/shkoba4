@@ -334,7 +334,7 @@ input:focus{border-color:var(--gold)}
     <button class="btn main" id="khAct" style="display:none">العب</button>
     <button class="btn" id="khPass" style="display:none">باز ✋</button>
     <button class="btn" id="khRedeal">🔄 عندي 3 لاصات: إعادة</button>
-    <button class="btn" id="khCall" style="display:none">☝️ آخر وردة!</button>
+    <button class="btn" id="khCall" style="display:none">☝️ آخر ورقة!</button>
   </div>
   <div id="khHand"></div>
   <button class="btn round" id="bEmoji3" style="position:absolute;left:10px;bottom:calc(env(safe-area-inset-bottom) + 215px);width:48px;height:48px;font-size:26px" data-ch="1"></button>
@@ -1004,7 +1004,7 @@ function khRules(){
   '<li>أول واحد يخلص ورقه يسكر الجولة. قيمة الورق: العادي 5، الصور (8 و9 و10) 10، واللاص 25.</li>'+
   '<li><b>النقاط (الأقل أحسن):</b> الباقين يتزادولهم نقاط الورق اللي باقي في ايديهم. اللي يسكر ينقصله 10، ولو سكر بـ5 ينقصله 25.</li>'+
   '<li>اللي يكمل نوع كامل (ياخذ اللاص والري) ينقصله 10.</li>'+
-  '<li>لما يبقالك ورقة وحدة لازم تدوس <b>آخر وردة</b> قبل ما تلعب اللي قبلها. لو نسيت يتزادلك 10.</li>'+
+  '<li>لما يبقالك ورقة وحدة لازم تدوس <b>آخر ورقة</b> قبل ما تلعب اللي قبلها. لو نسيت يتزادلك 10.</li>'+
   '<li>اللعبة تنتهي لما أول واحد يوصل 200، والأقل نقاط هو الفايز.</li></ul>'+
   '<div class="c"><button class="btn main" id="mClose">تمام</button></div>');
   $('mClose').onclick=()=>{ if(S&&(S.phase==='roundEnd'||S.phase==='over')) showEnd(); else closeModal(); };
@@ -1061,7 +1061,7 @@ function renderKh(){
     if(L.type==='newround') m='جولة '+S.roundNo+' — '+esc(S.players[L.seat].name)+' عنده 5 ديناري ويبدا';
     else if(L.type==='redeal') m='🔄 إعادة التوزيع: '+esc(who)+' عنده 3 لاصات';
     else if(L.type==='pass') m=esc(who)+' قال باز';
-    else m=esc(who)+' لعب '+cname(L.card)+(L.suit?' 🎉 سكر النوع -10':'')+(L.penalty?' ⚠️ نسي آخر وردة +10':'');
+    else m=esc(who)+' لعب '+cname(L.card)+(L.suit?' 🎉 سكر النوع -10':'')+(L.penalty?' ⚠️ نسي آخر ورقة +10':'');
   }
   if(S.phase==='playing') m+=myTurn?' — دورك':' — دور '+esc(S.players[S.turn].name);
   $('khMsg').innerHTML=m; $('khMsg').className='msgbar'+(myTurn?' mine':'');
@@ -1072,7 +1072,7 @@ function renderKh(){
   pass.style.display=mustPass?'':'none';
   const showCall=myTurn&&S.myHand.length===2&&!mustPass;
   call.style.display=showCall?'':'none'; if(!showCall) khCall=false;
-  call.classList.toggle('on',khCall); call.textContent=khCall?'✅ قلت آخر وردة':'☝️ آخر وردة!';
+  call.classList.toggle('on',khCall); call.textContent=khCall?'✅ قلت آخر ورقة':'☝️ آخر ورقة!';
   act.style.display=(myTurn&&khSel)?'':'none';
   const aces=S.myHand.filter(c=>c.v===1).length;
   const canRd=S.phase==='playing'&&S.plays===0&&aces>=3;
@@ -1081,19 +1081,19 @@ function renderKh(){
   if(canRd&&khAlertRound!==S.roundNo){khAlertRound=S.roundNo;SFX.emo('⏰');if(navigator.vibrate)try{navigator.vibrate([200,100,200]);}catch(e){}
     openModal('<h2>⚠️ إنذار!</h2><p style="font-size:17px;line-height:1.7">جاك <b>3 لاصات</b>.<br>تقدر تطلب إعادة توزيع الورق قبل ما تنزل 5 ديناري.<br>لو نزلت 5 ديناري ما عادش تقدر.</p><div class="row-act"><button class="btn main" id="rdYes">🔄 إعادة الورق</button><button class="btn" id="rdNo">نكمل</button></div>');
     $('rdYes').onclick=async()=>{closeModal();const r=await api('/api/redeal');if(!r.error)khSel=null;};$('rdNo').onclick=closeModal;}
-  hint.textContent=mustPass?'ما عندكش ورقة تتلعب، دوس باز':(myTurn?(S.myHand.length===2?'باقيلك ورقتين: دوس آخر وردة قبل ما تلعب':'اختار ورقة خضراء'):'');
+  hint.textContent=mustPass?'ما عندكش ورقة تتلعب، دوس باز':(myTurn?(S.myHand.length===2?'باقيلك ورقتين: دوس آخر ورقة قبل ما تلعب':'اختار ورقة خضراء'):'');
   updateVoiceBtn(); ensurePeers();
 }
 function oneCard(seat){
   const c=anchorCenter(seat);
   const el=document.createElement('div'); el.className='emo';
   el.style.cssText+='font-size:22px;font-weight:800;background:#fff;color:#b71c1c;border-radius:16px;padding:6px 12px;white-space:nowrap;border:3px solid #b71c1c';
-  el.textContent='☝️ آخر وردة!';
+  el.textContent='☝️ آخر ورقة!';
   el.style.left=(c.x-55)+'px'; el.style.top=(c.y+20)+'px';
   document.body.appendChild(el);
   const a=el.animate([{transform:'scale(.3)',opacity:0},{transform:'scale(1.2)',opacity:1,offset:.15},{transform:'scale(1)',opacity:1,offset:.8},{transform:'translateY(-20px)',opacity:0}],{duration:2200,fill:'forwards'}); a.onfinish=()=>el.remove();
   SFX.turn();
-  try{ if(SFX.isOn()&&window.speechSynthesis){ const u=new SpeechSynthesisUtterance('آخر وردة'); u.lang='ar'; u.rate=1; speechSynthesis.cancel(); speechSynthesis.speak(u);} }catch(e){}
+  try{ if(SFX.isOn()&&window.speechSynthesis){ const u=new SpeechSynthesisUtterance('آخر ورقة'); u.lang='ar'; u.rate=1; speechSynthesis.cancel(); speechSynthesis.speak(u);} }catch(e){}
 }
 function khEvent(L){
   if(L.type==='newround'){SFX.deal();dealFlag=true;return;}
@@ -1108,7 +1108,7 @@ function khEvent(L){
     }
     if(L.one&&!L.penalty){setTimeout(()=>oneCard(L.seat),350);}
     if(L.suit){setTimeout(()=>{SFX.shkoba(L.seat===S.you);confetti(L.seat===S.you?90:40);toast('🎉 '+(L.seat===S.you?'أنت':S.players[L.seat].name)+' سكر نوع كامل: -10');},300);}
-    if(L.penalty){setTimeout(()=>{SFX.lose();toast('⚠️ '+(L.seat===S.you?'نسيت':S.players[L.seat].name+' نسي')+' آخر وردة: +10 نقاط');},300);}
+    if(L.penalty){setTimeout(()=>{SFX.lose();toast('⚠️ '+(L.seat===S.you?'نسيت':S.players[L.seat].name+' نسي')+' آخر ورقة: +10 نقاط');},300);}
   }
 }
 $('khHand').addEventListener('click',e=>{
@@ -1120,7 +1120,7 @@ $('khHand').addEventListener('click',e=>{
 });
 async function khPlay(){
   if(moving||!khSel) return;
-  if(S.myHand.length===2&&!khCall){ /* بدون آخر وردة: يتزاد 10 */ }
+  if(S.myHand.length===2&&!khCall){ /* بدون آخر ورقة: يتزاد 10 */ }
   moving=true; const id=khSel; khSel=null;
   const r=await api('/api/move',{cardId:id,call:khCall}); khCall=false;
   if(r.error) moving=false;
@@ -1135,7 +1135,7 @@ function showKhEnd(){
   if(!showKhEnd.k||showKhEnd.k!==sm.roundNo+(over?'o':'r')){showKhEnd.k=sm.roundNo+(over?'o':'r');
     if(over){S.winner===S.you?(SFX.win(),confetti(220)):SFX.lose();} else SFX.roundEnd();}
   let h='<h2>'+(over?(S.winner===S.you?'🏆 مبروك! ربحت':'انتهت اللعبة'):'نهاية الجولة '+sm.roundNo)+'</h2>';
-  h+='<table><tr><th></th><th>ورق باقي</th><th>أنواع</th><th>آخر وردة</th><th>سكر</th><th>الجولة</th><th>المجموع</th></tr>';
+  h+='<table><tr><th></th><th>ورق باقي</th><th>أنواع</th><th>آخر ورقة</th><th>سكر</th><th>الجولة</th><th>المجموع</th></tr>';
   for(const r of sm.rows){
     const p=S.players[r.seat];
     h+='<tr><td>'+esc(p.name)+(r.seat===S.you?' ⭐':'')+'</td><td>'+r.hand+'</td><td>'+(r.suit||'-')+'</td><td>'+(r.pen?'+'+r.pen:'-')+'</td><td>'+(r.close||'-')+'</td><td><b>'+(r.delta>0?'+':'')+r.delta+'</b></td><td><b>'+sm.total[r.seat]+'</b></td></tr>';
