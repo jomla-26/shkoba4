@@ -176,7 +176,7 @@ function cleanName(s, fallback) {
   return s || fallback;
 }
 
-function createRoom(name, n, game) {
+function createRoom(name, n, game, uid) {
   game = game === 'kh' ? 'kh' : 'sh';
   n = game === 'kh' ? (n === 5 ? 5 : 4) : (n === 4 ? 4 : 2);
   const code = makeCode();
@@ -186,7 +186,7 @@ function createRoom(name, n, game) {
     G: null, R: null, clients: new Map(), ready: new Set(), last: null, summary: null,
     winner: null, winReason: null, botTimer: null, touched: Date.now(), evN: 0
   };
-  room.players[0] = { pid: pid, name: cleanName(name, 'لاعب 1'), bot: false, connected: false, voice: false };
+  room.players[0] = { pid: pid, name: cleanName(name, 'لاعب 1'), uid: cleanCode(uid), bot: false, connected: false, voice: false };
   rooms.set(code, room);
   return { room: room, pid: pid, seat: 0 };
 }
@@ -200,7 +200,7 @@ function view(room, pid) {
   return {
     code: room.code, n: room.n, phase: room.phase, you: seat, isHost: room.hostPid === pid,
     players: room.players.map((p, i) => p ? {
-      seat: i, name: p.name, bot: p.bot, auto: !!p.auto, connected: p.bot || p.connected, voice: !!p.voice,
+      seat: i, name: p.name, bot: p.bot, auto: !!p.auto, uid: p.uid || '', connected: p.bot || p.connected, voice: !!p.voice,
       hand: R ? R.hands[i].length : 0
     } : null),
     target: G ? G.target : (room.n === 4 ? 61 : 31),
@@ -478,7 +478,7 @@ function khView(room, pid) {
   const seat = findSeat(room, pid), R = room.R, G = room.G;
   return {
     game: 'kh', code: room.code, n: room.n, phase: room.phase, you: seat, isHost: room.hostPid === pid,
-    players: room.players.map((p, i) => p ? { seat: i, name: p.name, bot: p.bot, auto: !!p.auto, connected: p.bot || p.connected, voice: !!p.voice, hand: R ? R.hands[i].length : 0 } : null),
+    players: room.players.map((p, i) => p ? { seat: i, name: p.name, bot: p.bot, auto: !!p.auto, uid: p.uid || '', connected: p.bot || p.connected, voice: !!p.voice, hand: R ? R.hands[i].length : 0 } : null),
     target: 200, total: G ? G.total : [], roundNo: G ? G.roundNo : 0,
     turn: R ? R.turn : -1, board: R ? R.board : null,
     myHand: (R && seat >= 0) ? R.hands[seat] : [],
@@ -531,7 +531,7 @@ async function handleApi(req, res, pathname) {
     return json(res, 200, { iceServers: ice });
   }
   if (pathname === '/api/create') {
-    const r = createRoom(b.name, Number(b.n), b.game);
+    const r = createRoom(b.name, Number(b.n), b.game, b.uid);
     return json(res, 200, { room: r.room.code, pid: r.pid });
   }
   if (pathname === '/api/join') {
@@ -541,7 +541,7 @@ async function handleApi(req, res, pathname) {
     const seat = room.players.findIndex(p => !p);
     if (seat < 0) return json(res, 400, { error: 'الغرفة مليانة' });
     const pid = newPid();
-    room.players[seat] = { pid: pid, name: cleanName(b.name, 'لاعب ' + (seat + 1)), bot: false, connected: false, voice: false };
+    room.players[seat] = { pid: pid, name: cleanName(b.name, 'لاعب ' + (seat + 1)), uid: cleanCode(b.uid), bot: false, connected: false, voice: false };
     broadcast(room);
     return json(res, 200, { room: room.code, pid: pid });
   }
@@ -552,6 +552,12 @@ async function handleApi(req, res, pathname) {
       out[code] = u ? { known: true, name: u.name, online: userOnline(u) } : { known: false, online: false };
     }
     return json(res, 200, out);
+  }
+  if (pathname === '/api/friendreq') {
+    const from = users.get(cleanCode(b.from)), to = users.get(cleanCode(b.to));
+    if (!from || !to || !userOnline(to)) return json(res, 400, { error: 'صاحبك مش متصل' });
+    sendUser(to, 'friendreq', { fromCode: cleanCode(b.from), fromName: from.name });
+    return json(res, 200, { ok: true });
   }
   if (pathname === '/api/invite') {
     const from = users.get(cleanCode(b.from)), to = users.get(cleanCode(b.to));

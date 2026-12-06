@@ -581,13 +581,13 @@ function show(id){['sLobby','sWait','sGame','sKh'].forEach(x=>$(x).classList.tog
 
 async function createRoom(n,game){
   const name=myName(); if(!name){toast('اكتب اسمك أول');return;}
-  const j=await (await fetch('/api/create',{method:'POST',body:JSON.stringify({name:name,n:n,game:game||'sh'})})).json();
+  const j=await (await fetch('/api/create',{method:'POST',body:JSON.stringify({name:name,n:n,game:game||'sh',uid:UID})})).json();
   sess={room:j.room,pid:j.pid};saveSess();connect();
 }
 async function joinRoom(){
   const name=myName(); if(!name){toast('اكتب اسمك أول');return;}
   const code=$('inCode').value.trim().toUpperCase(); if(code.length<4){toast('اكتب الكود');return;}
-  const j=await (await fetch('/api/join',{method:'POST',body:JSON.stringify({room:code,name:name})})).json();
+  const j=await (await fetch('/api/join',{method:'POST',body:JSON.stringify({room:code,name:name,uid:UID})})).json();
   if(j.error){toast(j.error);return;}
   sess={room:j.room,pid:j.pid};saveSess();connect();
 }
@@ -653,7 +653,7 @@ function renderWait(){
   for(let i=0;i<S.n;i++){
     const p=S.players[i];
     const team=(S.game!=='kh'&&S.n===4)?(i%2===0?'الفريق الأول':'الفريق التاني'):'';
-    h+='<div class="seatrow">'+(p?avatar(p,'sm'):'<div class="av sm" style="--c:#555;opacity:.4">؟</div>')+'<div class="nm">'+(p?esc(p.name)+(p.bot?' 🤖':'')+(p.voice?' 🎤':'')+(i===S.you?' (أنت)':''):'<span class="tag">فاضي...</span>')+'</div><span class="tag">'+team+'</span></div>';
+    h+='<div class="seatrow" data-seat="'+i+'">'+(p?avatar(p,'sm'):'<div class="av sm" style="--c:#555;opacity:.4">؟</div>')+'<div class="nm">'+(p?esc(p.name)+(p.bot?' 🤖':'')+(p.voice?' 🎤':'')+(i===S.you?' (أنت)':''):'<span class="tag">فاضي...</span>')+'</div><span class="tag">'+team+'</span></div>';
   }
   h=(S.game==='kh'?'<div class="gtitle">خمسات</div>':'<div class="gtitle">شكوبة</div>')+h;
   if(S.game!=='kh'&&S.n===4) h+='<div class="tag" style="text-align:center">الشريك هو اللي قبالتك: مقعد 1 مع 3، ومقعد 2 مع 4</div>';
@@ -874,6 +874,13 @@ function openPresence(){
   if(pres&&presName===nm) return; presName=nm;
   if(pres) pres.close();
   pres=new EventSource('/presence?code='+UID+'&name='+encodeURIComponent(nm));
+  pres.addEventListener('friendreq',e=>{
+    const d=JSON.parse(e.data); if(friends.some(f=>f.code===d.fromCode)) return;
+    SFX.turn();
+    openModal('<h2>➕ طلب إضافة</h2><p style="font-size:17px;line-height:1.7"><b>'+esc(d.fromName)+'</b> ضافك لأصدقائه. تضيفه إنت كمان؟</p><div class="row-act"><button class="btn main" id="frYes">✅ ضيفه</button><button class="btn" id="frNo">لا</button></div>');
+    $('frNo').onclick=closeModal;
+    $('frYes').onclick=()=>{closeModal();friends.push({code:d.fromCode,name:d.fromName});saveFriends();refreshFriends();toast('تزاد ✅ '+d.fromName);};
+  });
   pres.addEventListener('invite',e=>{
     const d=JSON.parse(e.data);
     if(sess){toast('📨 '+d.fromName+' يدعوك لـ'+d.game+' (كود '+d.room+')');return;}
@@ -912,6 +919,16 @@ $('wFriends').addEventListener('click',async e=>{
   const b=e.target.closest('[data-inv]'); if(!b||!S) return;
   const r=await (await fetch('/api/invite',{method:'POST',body:JSON.stringify({from:UID,to:b.dataset.inv,room:S.code})})).json();
   toast(r.error?r.error:'📨 اتبعتت الدعوة'); if(!r.error) b.textContent='✅ اتبعتت';
+});
+document.addEventListener('click',e=>{
+  const el=e.target.closest('.seat[data-seat],.seatrow[data-seat]'); if(!el||!S||!S.players) return;
+  const p=S.players[+el.dataset.seat]; if(!p||p.bot||p.seat===S.you) return;
+  if(!p.uid){toast('اللاعب هذا ما عندوش كود');return;}
+  const has=friends.some(f=>f.code===p.uid);
+  openModal('<h2>'+esc(p.name)+'</h2>'+(has?'<p>✅ صديقك من قبل</p><div class="row-act"><button class="btn" id="afNo">تمام</button></div>':'<div class="row-act"><button class="btn main" id="afYes">➕ ضيفه لأصدقائي</button><button class="btn" id="afNo">لا</button></div>'));
+  $('afNo').onclick=closeModal;
+  if(!has) $('afYes').onclick=async()=>{closeModal();friends.push({code:p.uid,name:p.name});saveFriends();refreshFriends();
+    try{await fetch('/api/friendreq',{method:'POST',body:JSON.stringify({from:UID,to:p.uid})});}catch(x){} toast('تزاد ✅ '+p.name+' — بعتنا له طلب');};
 });
 $('inName').addEventListener('change',openPresence);
 openPresence(); refreshFriends(); setInterval(()=>{if($('sLobby').classList.contains('on')||$('sWait').classList.contains('on')) refreshFriends();},12000);
