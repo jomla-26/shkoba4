@@ -121,6 +121,7 @@ input:focus{border-color:var(--gold)}
 #banner .sub{font-size:30px;font-weight:800;color:#fff;text-shadow:0 3px 10px #000;animation:bn 1.9s ease-out both}
 @keyframes bn{0%{transform:scale(.2) rotate(-8deg);opacity:0}18%{transform:scale(1.25) rotate(3deg);opacity:1}30%{transform:scale(1)}80%{opacity:1}100%{transform:scale(1.1) translateY(-30px);opacity:0}}
 #confetti{position:fixed;inset:0;z-index:19;pointer-events:none;width:100%;height:100%}
+.emo .who{background:#ffd54a;color:#222;font-weight:800;font-size:13px;border-radius:10px;padding:1px 8px;margin:0 auto 2px;width:max-content;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .emo{position:fixed;z-index:25;pointer-events:none;font-size:52px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
 #resume{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;background:rgba(10,30,22,.97);border:2px solid var(--gold);border-radius:18px;padding:18px 24px;text-align:center;font-size:18px;font-weight:800;box-shadow:0 10px 40px rgba(0,0,0,.7);gap:12px;flex-direction:column}
 #tmr{display:none;position:fixed;right:12px;top:calc(env(safe-area-inset-top) + 70px);z-index:20;background:#c62828;color:#fff;font-weight:800;border-radius:20px;padding:4px 12px;font-size:16px}
@@ -146,7 +147,11 @@ input:focus{border-color:var(--gold)}
 #toast{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 20px);left:50%;transform:translateX(-50%);background:#000d;padding:9px 16px;border-radius:12px;font-size:14px;display:none;z-index:40;max-width:90%;text-align:center}
 
 /* ---- خمسات ---- */
-#sKh .khTop{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#sKh .khTop{display:flex;flex-direction:column;gap:6px}
+#sKh .arow{display:flex;justify-content:space-between;gap:4px}#sKh .arow.c{justify-content:center;gap:8px}
+#sKh .kcell{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}#sKh .arow.c .kcell{flex:0 1 auto}
+.ktag{font-size:11px;font-weight:800;color:var(--gold)}
+#sKh .kcell .seat{width:100%;justify-content:center;padding:4px 4px}
 #sKh .seat{min-width:0;padding:5px 8px;flex-direction:row;gap:6px;font-size:12px}
 #sKh .seat .av{width:32px;height:32px;font-size:15px;border-width:2px}
 #sKh .seat .nm{max-width:60px}
@@ -848,7 +853,9 @@ function showEmoji(seat,e){
   SFX.emo(e);
   const c=anchorCenter(seat);
   const el=document.createElement('div'); el.className='emo';
-  el.innerHTML=CH[e]+(CHLAB[e]?'<div class="lab">'+CHLAB[e]+'</div>':'');
+  const pl=S.players[seat]; const who=pl?(seat===S.you?'أنت':pl.name):'';
+  el.innerHTML='<div class="who">'+esc(who)+'</div>'+CH[e]+(CHLAB[e]?'<div class="lab">'+CHLAB[e]+'</div>':'');
+  document.querySelectorAll('.seat[data-seat="'+seat+'"]').forEach(s=>{s.animate([{transform:'scale(1)'},{transform:'scale(1.15)',boxShadow:'0 0 0 3px #ffd54a'},{transform:'scale(1)'}],{duration:900,iterations:2});});
   el.style.left=Math.max(4,Math.min(innerWidth-108,c.x-52))+'px'; el.style.top=Math.max(4,c.y-30)+'px';
   document.body.appendChild(el);
   const a=el.animate([{transform:'scale(.2) rotate(-10deg)',opacity:0},{transform:'scale(1.25) rotate(4deg)',opacity:1,offset:.12},{transform:'scale(1)',opacity:1,offset:.22},{transform:'scale(1)',opacity:1,offset:.82},{transform:'scale(.9) translateY(-50px)',opacity:0}],{duration:2800,easing:'ease-out',fill:'forwards'});
@@ -1022,7 +1029,11 @@ function khSeat(p){
 function renderKh(){
   const you=S.you,myTurn=S.phase==='playing'&&S.turn===you;
   $('kRound').textContent=S.roundNo;
-  $('khTop').innerHTML=S.players.map(p=>p?khSeat(p):'').join('');
+  {const n=S.n,rel=k=>S.players[(S.you+k)%n];
+    const sp=(k,tag)=>{const p=rel(k);return p?'<div class="kcell">'+(tag?'<div class="ktag">'+tag+'</div>':'')+khSeat(p)+'</div>':'<div class="kcell"></div>';};
+    $('khTop').innerHTML=n===4
+      ? '<div class="arow">'+sp(1,'▶ بعدك')+sp(2,'')+sp(3,'قبلك ◀')+'</div>'
+      : '<div class="arow c">'+sp(2,'')+sp(3,'')+'</div><div class="arow">'+sp(1,'▶ بعدك')+'<div class="kcell"></div>'+sp(4,'قبلك ◀')+'</div>';}
   // اللوحة
   const suits=['d','h','s','c'];
   let bh='';
