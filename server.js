@@ -570,7 +570,7 @@ async function handleApi(req, res, pathname) {
     if (room.hostPid !== b.pid || room.phase !== 'lobby') return json(res, 400, { error: 'ما تقدرش' });
     const s = room.players.findIndex(p => !p);
     if (s < 0) return json(res, 400, { error: 'الغرفة مليانة' });
-    room.players[s] = { pid: 'bot' + s, name: 'كمبيوتر ' + s, bot: true, connected: true, voice: false };
+    room.players[s] = { pid: 'bot' + s, name: (k => k ? 'علي ' + (k + 1) : 'علي')(room.players.filter(p => p && p.bot).length), bot: true, connected: true, voice: false };
     broadcast(room);
     return json(res, 200, { ok: true });
   }
