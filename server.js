@@ -240,6 +240,7 @@ function pickDealer(G, n) {
   if (a === b) return (G.lastDealer + 1) % n;
   const team = a < b ? 0 : 1;
   if (n === 2) return team;
+  if (G.lastDealer % 2 === team) return G.lastDealer; // نفس الفريق لسه خاسر: نفس الموزع يعاود
   const c1 = team, c2 = team + 2;
   return G.dealtAt[c1] <= G.dealtAt[c2] ? c1 : c2;
 }
