@@ -77,8 +77,8 @@ input:focus{border-color:var(--gold)}
 #seatTop .seat{flex-direction:row;gap:10px;padding:6px 14px}
 .back{width:20px;height:30px;border-radius:4px;background:repeating-linear-gradient(45deg,#8b1d2c,#8b1d2c 4px,#b02a3d 4px,#b02a3d 8px);border:2px solid #fff;margin-inline-end:-10px;box-shadow:0 2px 4px rgba(0,0,0,.4)}
 #tableWrap{flex:1;position:relative;display:flex;min-width:0}
-#table{flex:1;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:9px;padding:16px 10px;border-radius:26px;background:radial-gradient(ellipse at center,rgba(255,255,255,.08),rgba(0,0,0,.18));border:3px solid rgba(255,213,74,.22);box-shadow:inset 0 0 40px rgba(0,0,0,.35);overflow-y:auto;overflow-x:hidden;--fs:17px;min-height:130px}
-#table.four{--fs:14px;gap:5px;padding:8px 4px;border-radius:30px}
+#table{--fs:17px;flex:1;min-height:0;overflow:hidden;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:9px;padding:16px 10px;border-radius:26px;background:radial-gradient(ellipse at center,rgba(255,255,255,.08),rgba(0,0,0,.18));border:3px solid rgba(255,213,74,.22);box-shadow:inset 0 0 40px rgba(0,0,0,.35);overflow-y:auto;overflow-x:hidden;--fs:17px;min-height:130px}
+#table.four{gap:5px;padding:8px 4px;border-radius:30px}
 #deck{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;align-items:center;font-size:11px;opacity:.9;pointer-events:none}
 #deck .back{width:26px;height:38px;margin:0;box-shadow:2px 2px 0 #fff4,4px 4px 0 #fff3}
 #msg,.msgbar{text-align:center;font-size:15px;font-weight:700;min-height:42px;padding:6px 10px;background:rgba(0,0,0,.32);border-radius:14px;display:flex;align-items:center;justify-content:center;transition:background .2s}
@@ -147,15 +147,22 @@ input:focus{border-color:var(--gold)}
 #toast{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 20px);left:50%;transform:translateX(-50%);background:#000d;padding:9px 16px;border-radius:12px;font-size:14px;display:none;z-index:40;max-width:90%;text-align:center}
 
 /* ---- خمسات ---- */
-#sKh .khTop{display:flex;flex-direction:column;gap:6px}
-#sKh .arow{display:flex;justify-content:space-between;gap:4px}#sKh .arow.c{justify-content:center;gap:8px}
-#sKh .kcell{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}#sKh .arow.c .kcell{flex:0 1 auto}
-.ktag{font-size:11px;font-weight:800;color:var(--gold)}
-#sKh .kcell .seat{width:100%;justify-content:center;padding:4px 4px}
-#sKh .seat{min-width:0;padding:5px 8px;flex-direction:row;gap:6px;font-size:12px}
-#sKh .seat .av{width:32px;height:32px;font-size:15px;border-width:2px}
-#sKh .seat .nm{max-width:60px}
-#sKh .seat b.tot{color:var(--gold);font-size:15px}
+#arena{position:relative;flex:none}
+#khSeats{position:absolute;inset:0;pointer-events:none;z-index:3}
+#khSeats .sp{position:absolute;pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:1px}
+#khSeats .sp.pt{left:50%;top:-12px;transform:translateX(-50%)}
+#khSeats .sp.pr{right:2px;top:2px}#khSeats .sp.pl{left:2px;top:2px}
+#khSeats .sp.pt2{right:27%;top:-14px}#khSeats .sp.pt3{left:27%;top:-14px}
+#khSeats.n5 .sp.pr{top:26px}#khSeats.n5 .sp.pl{top:26px}
+#khSeats .sp.pb{left:50%;bottom:-16px;transform:translateX(-50%)}
+.ktag{font-size:10px;font-weight:800;color:var(--gold);line-height:1}
+#sKh .sp .seat{flex-direction:column;gap:1px;padding:3px 6px;min-width:0;width:auto;font-size:11px;background:rgba(10,30,22,.92);border:1.5px solid rgba(255,213,74,.35);box-shadow:0 3px 8px rgba(0,0,0,.5)}
+#sKh .sp .seat.turn{border-color:var(--gold)}
+#sKh .sp .seat .av{width:28px;height:28px;font-size:14px}
+#sKh .sp .seat .nm{max-width:70px;font-size:11px}
+#sKh .sp .seat .mini{font-size:11px;gap:3px}
+#sKh .sp .seat b.tot{font-size:13px}
+#board.n4{padding-top:44px!important;padding-bottom:34px!important}#board.n5{padding-top:88px!important;padding-bottom:34px!important}
 #board{flex:none;display:flex;flex-direction:column;justify-content:center;gap:5px;overflow:visible;background:radial-gradient(ellipse at center,rgba(255,255,255,.07),rgba(0,0,0,.2));border:3px solid rgba(255,213,74,.22);border-radius:22px;padding:8px 4px;box-shadow:inset 0 0 40px rgba(0,0,0,.35)}
 #sKh.on{overflow-y:auto}
 #board .brow{display:flex;justify-content:center;gap:2px;direction:ltr}
@@ -326,8 +333,7 @@ input:focus{border-color:var(--gold)}
       <button class="btn round" id="bExit3">✕</button>
     </div>
   </div>
-  <div class="khTop" id="khTop"></div>
-  <div id="board"></div>
+  <div id="arena"><div id="khSeats"></div><div id="board"></div></div>
   <div id="khMsg" class="msgbar">...</div>
   <div class="hint" id="khHint"></div>
   <div class="row-act" style="gap:8px">
@@ -694,6 +700,7 @@ function renderGame(){
     th+=cardHTML(t,'simple '+cls);
   }
   $('table').innerHTML=th||'<div class="tag">الطاولة فاضية</div>';
+  fitTable();
   $('deck').innerHTML=S.deck>0?'<div class="back"></div><span>'+S.deck+'</span>':'';
   // مروحة الورق
   const hn=S.myHand.length; let hh='';
@@ -1047,10 +1054,12 @@ function renderKh(){
   const you=S.you,myTurn=S.phase==='playing'&&S.turn===you;
   $('kRound').textContent=S.roundNo;
   {const n=S.n,rel=k=>S.players[(S.you+k)%n];
-    const sp=(k,tag)=>{const p=rel(k);return p?'<div class="kcell">'+(tag?'<div class="ktag">'+tag+'</div>':'')+khSeat(p)+'</div>':'<div class="kcell"></div>';};
-    $('khTop').innerHTML=n===4
-      ? '<div class="arow">'+sp(1,'▶ بعدك')+sp(2,'')+sp(3,'قبلك ◀')+'</div>'
-      : '<div class="arow c">'+sp(2,'')+sp(3,'')+'</div><div class="arow">'+sp(1,'▶ بعدك')+'<div class="kcell"></div>'+sp(4,'قبلك ◀')+'</div>';}
+    const sp=(k,pos,tag)=>{const p=rel(k);return p?'<div class="sp '+pos+'">'+(tag?'<div class="ktag">'+tag+'</div>':'')+khSeat(p)+'</div>':'';};
+    $('khSeats').className=n===5?'n5':'n4';
+    $('khSeats').innerHTML=(n===4
+      ? sp(1,'pr','▶ بعدك')+sp(2,'pt','')+sp(3,'pl','◀ قبلك')
+      : sp(1,'pr','▶ بعدك')+sp(2,'pt2','')+sp(3,'pt3','')+sp(4,'pl','◀ قبلك'))+sp(0,'pb','');
+    $('board').className=n===5?'n5':'n4';}
   // اللوحة
   const suits=['d','h','s','c'];
   let bh='';
@@ -1101,6 +1110,15 @@ function renderKh(){
   hint.textContent=mustPass?'ما عندكش ورقة تتلعب، دوس ما عنديش':(myTurn?(S.myHand.length===2?'باقيلك ورقتين: دوس آخر ورقة قبل ما تلعب':'اختار ورقة خضراء'):'');
   updateVoiceBtn(); ensurePeers();
 }
+function fitTable(){
+  const t=$('table'); if(!t||!S||!S.table) return;
+  const n=S.table.length, cs=getComputedStyle(t);
+  const g=parseFloat(cs.columnGap)||6, W=t.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-6, H=t.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-6;
+  const max=S.n===4?14:17; let fs=max;
+  if(n>0&&W>0&&H>0){ for(fs=max;fs>7;fs-=.5){ const cols=Math.max(1,Math.floor((W+g)/(4*fs+g))); const rows=Math.ceil(n/cols); if(rows*(6*fs+g)-g<=H) break; } }
+  t.style.setProperty('--fs',fs+'px');
+}
+addEventListener('resize',()=>{try{fitTable();}catch(e){}});
 function passBubble(seat){
   const p=S.players[seat]; if(!p) return;
   const c=anchorCenter(seat);
