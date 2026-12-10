@@ -338,14 +338,14 @@ input:focus{border-color:var(--gold)}
   <div id="arena"><div id="khSeats"></div><div id="board"></div></div>
   <div id="khMsg" class="msgbar">...</div>
   <div class="hint" id="khHint"></div>
-  <div class="row-act" style="gap:8px">
+  <div class="row-act" style="gap:8px;align-items:center">
+    <button class="btn round" id="bEmoji3" style="position:static;width:46px;height:46px;font-size:26px;flex:none" data-ch="1"></button>
     <button class="btn main" id="khAct" style="display:none">العب</button>
     <button class="btn" id="khPass" style="display:none">ما عنديش ✋</button>
     <button class="btn" id="khRedeal">🔄 عندي 3 لاصات: إعادة</button>
     <button class="btn" id="khCall" style="display:none">☝️ آخر ورقة!</button>
   </div>
   <div id="khHand"></div>
-  <button class="btn round" id="bEmoji3" style="position:absolute;left:10px;bottom:calc(env(safe-area-inset-bottom) + 215px);width:48px;height:48px;font-size:26px" data-ch="1"></button>
 </div>
 <div id="tray"></div>
 <div id="resume"><div>⏸️ الكمبيوتر لعب بدالك</div><button class="btn main" id="bResume">▶️ استمر</button></div>
