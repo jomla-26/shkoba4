@@ -151,9 +151,11 @@ input:focus{border-color:var(--gold)}
 #khSeats{position:absolute;inset:0;pointer-events:none;z-index:3}
 #khSeats .sp{position:absolute;pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:1px}
 #khSeats .sp.pt{left:50%;top:-12px;transform:translateX(-50%)}
-#khSeats .sp.pr{right:2px;top:2px}#khSeats .sp.pl{left:2px;top:2px}
-#khSeats .sp.pt2{right:27%;top:-14px}#khSeats .sp.pt3{left:27%;top:-14px}
-#khSeats.n5 .sp.pr{top:26px}#khSeats.n5 .sp.pl{top:26px}
+#khSeats .sp.pr{right:1px;top:50%;transform:translateY(-50%)}#khSeats .sp.pl{left:1px;top:50%;transform:translateY(-50%)}
+#khSeats .sp.pt2{right:20%;top:-14px}#khSeats .sp.pt3{left:20%;top:-14px}
+#khSeats.n5 .sp.pr{top:62%}#khSeats.n5 .sp.pl{top:62%}
+#board.n5{border-radius:70px 70px 90px 90px!important}
+#sKh .sp.pr .seat,#sKh .sp.pl .seat{width:50px;padding:3px 2px}#sKh .sp.pr .seat .nm,#sKh .sp.pl .seat .nm{max-width:46px;font-size:10px}#sKh .sp.pr .seat .mini,#sKh .sp.pl .seat .mini{flex-direction:column;gap:0;font-size:10px}#sKh .sp.pr .seat>div,#sKh .sp.pl .seat>div{display:flex;flex-direction:column;align-items:center}
 #khSeats .sp.pb{left:50%;bottom:-16px;transform:translateX(-50%)}
 .ktag{font-size:10px;font-weight:800;color:var(--gold);line-height:1}
 #sKh .sp .seat{flex-direction:column;gap:1px;padding:3px 6px;min-width:0;width:auto;font-size:11px;background:rgba(10,30,22,.92);border:1.5px solid rgba(255,213,74,.35);box-shadow:0 3px 8px rgba(0,0,0,.5)}
@@ -162,12 +164,12 @@ input:focus{border-color:var(--gold)}
 #sKh .sp.pb .seat .nm{max-width:120px}#sKh .sp.pb .seat{flex-direction:row;gap:8px;padding:3px 10px}#sKh .sp .seat .nm{max-width:70px;font-size:11px}
 #sKh .sp .seat .mini{font-size:11px;gap:3px}
 #sKh .sp .seat b.tot{font-size:13px}
-#board.n4{padding-top:44px!important;padding-bottom:34px!important}#board.n5{padding-top:88px!important;padding-bottom:34px!important}
+#board.n4,#board.n5{padding:44px 46px 34px!important}#board.n5{padding-top:50px!important}
 #board{flex:none;display:flex;flex-direction:column;justify-content:center;gap:5px;overflow:visible;background:radial-gradient(ellipse at center,rgba(255,255,255,.07),rgba(0,0,0,.2));border:3px solid rgba(255,213,74,.22);border-radius:22px;padding:8px 4px;box-shadow:inset 0 0 40px rgba(0,0,0,.35)}
 #sKh.on{overflow-y:auto}
 #board .brow{display:flex;justify-content:center;gap:2px;direction:ltr}
-#board .slot{width:8.4vw;max-width:36px;aspect-ratio:2/3;border-radius:5px;border:1.5px dashed rgba(255,255,255,.18);position:relative;flex:none}
-#board .slot .card{position:absolute;left:0;top:0;--fs:calc(min(8.4vw,36px)/4);cursor:default;transform:none;box-shadow:0 1px 3px rgba(0,0,0,.5);border-width:1px;border-radius:.45em}
+#board .slot{width:6.9vw;max-width:29px;aspect-ratio:2/3;border-radius:5px;border:1.5px dashed rgba(255,255,255,.18);position:relative;flex:none}
+#board .slot .card{position:absolute;left:0;top:0;--fs:calc(min(6.9vw,29px)/4);cursor:default;transform:none;box-shadow:0 1px 3px rgba(0,0,0,.5);border-width:1px;border-radius:.45em}
 #board .slot .card .co{font-size:1.5em}
 #board .slot .card .mid{padding:1.5em .8em}
 #board .slot .card .big{font-size:3em}
