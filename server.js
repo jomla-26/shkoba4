@@ -609,7 +609,7 @@ async function handleApi(req, res, pathname) {
   if (pathname === '/api/move' && room.game === 'kh') {
     if (room.phase !== 'playing' || room.R.turn !== seat) return json(res, 400, { error: 'مش دورك' });
     if (b.pass) {
-      if (khPlayable(room.R, seat).length) return json(res, 400, { error: 'عندك ورقة تتلعب، ما تقدرش تقول باز' });
+      if (khPlayable(room.R, seat).length) return json(res, 400, { error: 'عندك ورقة تتلعب، ما تقدرش تقول ما عنديش' });
       khDoMove(room, seat, null, false, true);
       return json(res, 200, { ok: true });
     }

@@ -332,7 +332,7 @@ input:focus{border-color:var(--gold)}
   <div class="hint" id="khHint"></div>
   <div class="row-act" style="gap:8px">
     <button class="btn main" id="khAct" style="display:none">العب</button>
-    <button class="btn" id="khPass" style="display:none">باز ✋</button>
+    <button class="btn" id="khPass" style="display:none">ما عنديش ✋</button>
     <button class="btn" id="khRedeal">🔄 عندي 3 لاصات: إعادة</button>
     <button class="btn" id="khCall" style="display:none">☝️ آخر ورقة!</button>
   </div>
@@ -1016,7 +1016,7 @@ function khRules(){
   '<li>4 أو 5 لاعبين، كل واحد لروحه. الورق (40 ورقة) يتوزع كله.</li>'+
   '<li>اللي عنده <b>5 ديناري</b> يبدا، ولازم 5 ديناري تكون أول ورقة. الدور يلود على اليمين.</li>'+
   '<li>تلعب ورقة بجنب ورق نفس النوع: اللي قبلها أو اللي بعدها بالرقم (4 أو 6 على 5 وهكذا). وأي 5 من نوع جديد تقدر تحطها وتبدا بيها نوع جديد.</li>'+
-  '<li>لو ما عندك ورقة تتلعب تدوس <b>باز</b> ويلعب اللي بعدك.</li>'+
+  '<li>لو ما عندك ورقة تتلعب تدوس <b>ما عنديش</b> ويلعب اللي بعدك.</li>'+
   '<li>لو جاك <b>3 لاصات</b> وقبل ما تتلعب 5 ديناري، تقدر تدوس "إعادة" ويتوزع الورق من جديد.</li>'+
   '<li>أول واحد يخلص ورقه يسكر الجولة. قيمة الورق: العادي 5، الصور (8 و9 و10) 10، واللاص 25.</li>'+
   '<li><b>النقاط (الأقل أحسن):</b> الباقين يتزادولهم نقاط الورق اللي باقي في ايديهم. اللي يسكر ينقصله 10، ولو سكر بـ5 ينقصله 25.</li>'+
@@ -1077,7 +1077,7 @@ function renderKh(){
     const who=L.seat===you?'أنت':(S.players[L.seat]?S.players[L.seat].name:'');
     if(L.type==='newround') m='جولة '+S.roundNo+' — '+esc(S.players[L.seat].name)+' عنده 5 ديناري ويبدا';
     else if(L.type==='redeal') m='🔄 إعادة التوزيع: '+esc(who)+' عنده 3 لاصات';
-    else if(L.type==='pass') m=esc(who)+' قال باز';
+    else if(L.type==='pass') m=esc(who)+' قال ما عنديش';
     else m=esc(who)+' لعب '+cname(L.card)+(L.suit?' 🎉 سكر النوع -10':'')+(L.penalty?' ⚠️ نسي آخر ورقة +10':'');
   }
   if(S.phase==='playing') m+=myTurn?' — دورك':' — دور '+esc(S.players[S.turn].name);
@@ -1098,7 +1098,7 @@ function renderKh(){
   if(canRd&&khAlertRound!==S.roundNo){khAlertRound=S.roundNo;SFX.emo('⏰');if(navigator.vibrate)try{navigator.vibrate([200,100,200]);}catch(e){}
     openModal('<h2>⚠️ إنذار!</h2><p style="font-size:17px;line-height:1.7">جاك <b>3 لاصات</b>.<br>تقدر تطلب إعادة توزيع الورق قبل ما تنزل 5 ديناري.<br>لو نزلت 5 ديناري ما عادش تقدر.</p><div class="row-act"><button class="btn main" id="rdYes">🔄 إعادة الورق</button><button class="btn" id="rdNo">نكمل</button></div>');
     $('rdYes').onclick=async()=>{closeModal();const r=await api('/api/redeal');if(!r.error)khSel=null;};$('rdNo').onclick=closeModal;}
-  hint.textContent=mustPass?'ما عندكش ورقة تتلعب، دوس باز':(myTurn?(S.myHand.length===2?'باقيلك ورقتين: دوس آخر ورقة قبل ما تلعب':'اختار ورقة خضراء'):'');
+  hint.textContent=mustPass?'ما عندكش ورقة تتلعب، دوس ما عنديش':(myTurn?(S.myHand.length===2?'باقيلك ورقتين: دوس آخر ورقة قبل ما تلعب':'اختار ورقة خضراء'):'');
   updateVoiceBtn(); ensurePeers();
 }
 function oneCard(seat){
