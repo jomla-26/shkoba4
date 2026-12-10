@@ -159,7 +159,7 @@ input:focus{border-color:var(--gold)}
 #sKh .sp .seat{flex-direction:column;gap:1px;padding:3px 6px;min-width:0;width:auto;font-size:11px;background:rgba(10,30,22,.92);border:1.5px solid rgba(255,213,74,.35);box-shadow:0 3px 8px rgba(0,0,0,.5)}
 #sKh .sp .seat.turn{border-color:var(--gold)}
 #sKh .sp .seat .av{width:28px;height:28px;font-size:14px}
-#sKh .sp .seat .nm{max-width:70px;font-size:11px}
+#sKh .sp.pb .seat .nm{max-width:120px}#sKh .sp.pb .seat{flex-direction:row;gap:8px;padding:3px 10px}#sKh .sp .seat .nm{max-width:70px;font-size:11px}
 #sKh .sp .seat .mini{font-size:11px;gap:3px}
 #sKh .sp .seat b.tot{font-size:13px}
 #board.n4{padding-top:44px!important;padding-bottom:34px!important}#board.n5{padding-top:88px!important;padding-bottom:34px!important}
@@ -1048,7 +1048,7 @@ function onKh(snap){
 }
 function khSeat(p){
   const turn=S.turn===p.seat&&S.phase==='playing'?' turn':'';
-  return '<div class="seat'+turn+'" data-seat="'+p.seat+'">'+avatar(p)+'<div><div class="nm">'+esc(p.name)+(p.seat===S.you?' (أنت)':'')+(p.voice?' 🎤':'')+(p.connected?'':' ⚠️')+'</div><div class="mini">🃏 '+p.hand+' · <b class="tot">'+S.total[p.seat]+'</b></div></div></div>';
+  return '<div class="seat'+turn+'" data-seat="'+p.seat+'">'+avatar(p)+'<div><div class="nm">'+esc(p.name)+(p.seat===S.you?' (أنت)':'')+(p.voice?' 🎤':'')+(p.connected?'':' ⚠️')+'</div><div class="mini">'+(p.seat===S.you?'نقاطك: <b class="tot">'+S.total[p.seat]+'</b> / 200 · 🃏 '+p.hand:'🃏 '+p.hand+' · <b class="tot">'+S.total[p.seat]+'</b>')+'</div></div></div>';
 }
 function renderKh(){
   const you=S.you,myTurn=S.phase==='playing'&&S.turn===you;
