@@ -1,7 +1,7 @@
 {
-  "name": "شكوبة",
-  "short_name": "شكوبة",
-  "description": "لعبة الشكوبة الليبية أونلاين مع الأصحاب",
+  "name": "شكبة",
+  "short_name": "شكبة",
+  "description": "لعبة الشكبة الليبية أونلاين مع الأصحاب",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

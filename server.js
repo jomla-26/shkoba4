@@ -565,7 +565,7 @@ async function handleApi(req, res, pathname) {
     if (!from || !room) return json(res, 400, { error: 'الغرفة مش موجودة' });
     if (!to || !userOnline(to)) return json(res, 400, { error: 'صاحبك مش متصل توا' });
     if (room.phase !== 'lobby' || room.players.every(p => p)) return json(res, 400, { error: 'الغرفة مليانة أو بدات' });
-    sendUser(to, 'invite', { fromName: from.name, room: room.code, game: room.game === 'kh' ? 'خمسات' : 'شكوبة', n: room.n });
+    sendUser(to, 'invite', { fromName: from.name, room: room.code, game: room.game === 'kh' ? 'خمسات' : 'شكبة', n: room.n });
     return json(res, 200, { ok: true });
   }
   const g = getRoomPlayer(b);
