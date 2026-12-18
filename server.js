@@ -747,6 +747,14 @@ const server = http.createServer((req, res) => {
     });
     return;
   }
+  if (/^\/audio\/[a-z]+\.m4a$/.test(pathname)) {
+    fs.readFile(path.join(__dirname, pathname), (err, data) => {
+      if (err) { res.writeHead(404); return res.end('not found'); }
+      res.writeHead(200, { 'Content-Type': 'audio/mp4', 'Cache-Control': 'public, max-age=86400' });
+      res.end(data);
+    });
+    return;
+  }
   if (pathname === '/health') { res.writeHead(200); return res.end('ok'); }
   res.writeHead(404); res.end('not found');
 });

@@ -405,7 +405,13 @@ const SFX=(()=>{
     ctx=new AC(); master=ctx.createGain(); master.gain.value=.9; master.connect(ctx.destination);
     const n=ctx.sampleRate*1.5, b=ctx.createBuffer(1,n,ctx.sampleRate), d=b.getChannelData(0);
     for(let i=0;i<n;i++) d[i]=Math.random()*2-1;
-    noise=b; return true;
+    noise=b; setTimeout(loadReal,0); return true;
+  }
+  const REAL={}; const REALF={'😡':'angry','😂':'laugh','🤔':'think','😍':'love','💪':'muscle','😎':'cool','⏰':'alarm','😱':'shock','🥱':'yawn'};
+  function loadReal(){
+    if(!ctx) return;
+    Object.keys(REALF).forEach(k=>{ if(REAL[k]) return; REAL[k]='loading';
+      fetch('/audio/'+REALF[k]+'.m4a').then(r=>r.arrayBuffer()).then(a=>new Promise((ok,no)=>ctx.decodeAudioData(a,ok,no))).then(b=>{REAL[k]=b;}).catch(()=>{delete REAL[k];}); });
   }
   function resume(){ if(init()&&ctx.state==='suspended') ctx.resume().catch(()=>{}); }
   function ok(){ return on&&init(); }
@@ -464,6 +470,9 @@ const SFX=(()=>{
     lose(){ if(!ok())return; const t=ctx.currentTime; [392,370,349,311].forEach((f,i)=>tone(t+i*.28,f,.5,'triangle',.25)); applause(t+.2,1.2,.12); },
     emo(k){
       if(!ok())return; const t=ctx.currentTime;
+      if(REAL[k]){
+        const b=REAL[k]; if(b!=='loading'){ const s=ctx.createBufferSource(); s.buffer=b; const g=ctx.createGain(); g.gain.value=1.1; s.connect(g); g.connect(master); s.start(t); return; }
+      }
       const R=(x)=>x*(1+(Math.random()-.5)*.08);
       // صوت بشري: نبرة حنجرة + 3 رنّانات + نفَس + اهتزاز طبيعي
       function voice(ts,f0,f1,dur,vol,F1,F2,vib,F3,breath){
